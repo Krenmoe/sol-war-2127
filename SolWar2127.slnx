@@ -1,0 +1,9 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/SolWar.Core/SolWar.Core.csproj" />
+    <Project Path="src/SolWar.Game/SolWar.Game.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/SolWar.Core.Tests/SolWar.Core.Tests.csproj" />
+  </Folder>
+</Solution>

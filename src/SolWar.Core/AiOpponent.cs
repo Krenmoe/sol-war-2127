@@ -1,0 +1,340 @@
+namespace SolWar.Core;
+
+public sealed class AiOpponent
+{
+    private readonly GameEngine _engine;
+
+    public AiOpponent(GameEngine engine)
+    {
+        _engine = engine;
+    }
+
+    public void PlayTurn()
+    {
+        var state = _engine.State;
+        if (state.Victor is not null || state.Factions[state.ActiveFaction].IsHuman)
+        {
+            return;
+        }
+
+        if (state.Phase != TurnPhase.ResearchBuild)
+        {
+            return;
+        }
+
+        ResearchAndBuild();
+        _engine.EndPhase();
+        DeployAndMove();
+        _engine.EndPhase();
+        Fight();
+        _engine.EndPhase();
+        _engine.EndPhase();
+    }
+
+    private void ResearchAndBuild()
+    {
+        var active = _engine.Active;
+        TryBuyTech(active);
+
+        var threatenedCapital = CapitalThreatened();
+        var guard = 0;
+        while (active.Credits >= 3 && guard++ < 40)
+        {
+            var pick = ChooseBuild(active, threatenedCapital);
+            if (pick is null || !_engine.TryQueueBuild(pick.Value))
+            {
+                break;
+            }
+        }
+    }
+
+    private void TryBuyTech(FactionState active)
+    {
+        TechId[] order =
+        [
+            TechId.AutonomyMesh,
+            TechId.FusionTorches,
+            TechId.AegisFields,
+            TechId.AntimatterTips,
+            TechId.GhostProtocols,
+            TechId.HardenedCores
+        ];
+
+        foreach (var tech in order)
+        {
+            if (active.Researched.Contains(tech))
+            {
+                continue;
+            }
+
+            var cost = Catalog.Techs[tech].Cost;
+            if (active.Credits >= cost + 10)
+            {
+                _engine.TryResearch(tech);
+                return;
+            }
+        }
+    }
+
+    private UnitTypeId? ChooseBuild(FactionState active, bool threatenedCapital)
+    {
+        if (threatenedCapital && active.Credits >= 4)
+        {
+            return active.Credits >= 8 && _engine.Rng.Next(2) == 0 ? UnitTypeId.RailFrigate : UnitTypeId.IronLegion;
+        }
+
+        if (active.Credits >= 16 && Count(UnitTypeId.AegisDreadnought) < 2)
+        {
+            return UnitTypeId.AegisDreadnought;
+        }
+
+        if (active.Credits >= 10 && Count(UnitTypeId.HeliosLance) < 3)
+        {
+            return UnitTypeId.HeliosLance;
+        }
+
+        if (active.Credits >= 8)
+        {
+            return _engine.Rng.Next(3) == 0 ? UnitTypeId.GhostCorvette : UnitTypeId.RailFrigate;
+        }
+
+        if (active.Credits >= 6)
+        {
+            return UnitTypeId.SiegeWalker;
+        }
+
+        if (active.Credits >= 5)
+        {
+            return UnitTypeId.CipherLance;
+        }
+
+        if (active.Credits >= 4)
+        {
+            return UnitTypeId.IronLegion;
+        }
+
+        return active.Credits >= 3 ? UnitTypeId.NeedleSwarm : null;
+    }
+
+    private void DeployAndMove()
+    {
+        var factories = Catalog.Regions
+            .Where(r => r.IsFactory && _engine.State.Regions[r.Id].Owner == _engine.State.ActiveFaction)
+            .OrderByDescending(r => r.Income)
+            .ToList();
+
+        foreach (var (type, count) in _engine.Active.PendingDeploy.ToList())
+        {
+            var left = count;
+            foreach (var factory in factories)
+            {
+                while (left > 0 && _engine.FactoryCapacityRemaining(factory.Id) > 0 &&
+                       Catalog.CanOccupy(type, factory.Kind))
+                {
+                    if (!_engine.TryDeploy(factory.Id, type))
+                    {
+                        break;
+                    }
+
+                    left--;
+                }
+            }
+        }
+
+        var movers = _engine.State.Units
+            .Where(u => u.Owner == _engine.State.ActiveFaction && u.RemainingMove > 0)
+            .OrderByDescending(u => Catalog.Units[u.Type].Move)
+            .Select(u => u.Id)
+            .ToList();
+
+        foreach (var id in movers)
+        {
+            var unit = _engine.State.Units.FirstOrDefault(u => u.Id == id);
+            if (unit is null || unit.RemainingMove <= 0)
+            {
+                continue;
+            }
+
+            var dest = ChooseDestination(unit);
+            if (dest is null)
+            {
+                continue;
+            }
+
+            var guard = 0;
+            while (unit.RemainingMove > 0 && unit.RegionId != dest && guard++ < 6)
+            {
+                var step = NextStep(unit, dest);
+                if (step is null || !_engine.TryMove(unit.Id, step))
+                {
+                    break;
+                }
+            }
+        }
+    }
+
+    private string? ChooseDestination(UnitInstance unit)
+    {
+        var me = _engine.State.ActiveFaction;
+        var here = unit.RegionId;
+        var capital = Catalog.CapitalOf(me);
+        if (here == capital && CapitalThreatened() && Catalog.Units[unit.Type].Domain != UnitDomain.Orbital)
+        {
+            return capital;
+        }
+
+        var options = new List<(string Id, double Score)>();
+        foreach (var region in Catalog.Regions)
+        {
+            if (!Catalog.CanOccupy(unit.Type, region.Kind))
+            {
+                continue;
+            }
+
+            var owner = _engine.State.Regions[region.Id].Owner;
+            if (owner == me && region.Id != Catalog.CapitalOf(Catalog.Opponent(me)))
+            {
+                continue;
+            }
+
+            var dist = Distance(here, region.Id, unit);
+            if (dist is null || dist > unit.RemainingMove + 2)
+            {
+                continue;
+            }
+
+            var defenders = _engine.State.Units.Where(u => u.RegionId == region.Id && u.Owner != me).ToList();
+            var defPower = defenders.Sum(DefensePower);
+            var myPower = AttackPower(unit) + _engine.State.Units
+                .Where(u => u.Owner == me && u.RegionId == region.Id)
+                .Sum(AttackPower);
+            var value = region.Income * 2.0 + (region.IsKeyWorld ? 6 : 0) +
+                        (region.Id == Catalog.CapitalOf(Catalog.Opponent(me)) ? 20 : 0);
+            var odds = myPower / Math.Max(1.0, defPower);
+            if (defenders.Count > 0 && odds < 0.85 && region.Id != Catalog.CapitalOf(Catalog.Opponent(me)))
+            {
+                continue;
+            }
+
+            var score = value * Math.Max(0.4, odds) / (1 + dist.Value);
+            options.Add((region.Id, score));
+        }
+
+        return options.OrderByDescending(o => o.Score).Select(o => o.Id).FirstOrDefault();
+    }
+
+    private void Fight()
+    {
+        _engine.RefreshContested();
+        foreach (var regionId in _engine.State.ContestedRegionIds.ToList())
+        {
+            _engine.BeginCombat(regionId);
+            var guard = 0;
+            while (_engine.State.ActiveBattle is { Finished: false } && guard++ < 30)
+            {
+                var battle = _engine.State.ActiveBattle;
+                if (battle.AwaitingCasualties)
+                {
+                    _engine.AutoAssignCasualties();
+                    continue;
+                }
+
+                var atk = _engine.State.Units.Where(u => u.RegionId == regionId && u.Owner == battle.Attacker).Sum(AttackPower);
+                var def = _engine.State.Units.Where(u => u.RegionId == regionId && u.Owner == battle.Defender).Sum(DefensePower);
+                if (battle.Round >= 1 && atk < def * 0.55 && atk < 6)
+                {
+                    if (_engine.Retreat())
+                    {
+                        break;
+                    }
+                }
+
+                _engine.ResolveCombatRound();
+            }
+
+            if (_engine.State.ActiveBattle is not null)
+            {
+                _engine.CloseBattle();
+            }
+        }
+    }
+
+    private bool CapitalThreatened()
+    {
+        var me = _engine.State.ActiveFaction;
+        var cap = Catalog.CapitalOf(me);
+        if (_engine.State.Units.Any(u => u.RegionId == cap && u.Owner != me))
+        {
+            return true;
+        }
+
+        return Catalog.RegionById[cap].Adjacent.Any(adj =>
+            _engine.State.Units.Any(u => u.RegionId == adj && u.Owner != me && u.Owner != FactionId.Neutral));
+    }
+
+    private int Count(UnitTypeId type) =>
+        _engine.State.Units.Count(u => u.Owner == _engine.State.ActiveFaction && u.Type == type);
+
+    private static double AttackPower(UnitInstance u) => Catalog.Units[u.Type].Attack + Catalog.Units[u.Type].Cost * 0.15;
+
+    private static double DefensePower(UnitInstance u) => Catalog.Units[u.Type].Defense + Catalog.Units[u.Type].Cost * 0.15;
+
+    private int? Distance(string from, string to, UnitInstance unit)
+    {
+        if (from == to)
+        {
+            return 0;
+        }
+
+        var q = new Queue<(string Id, int D)>();
+        var seen = new HashSet<string> { from };
+        q.Enqueue((from, 0));
+        while (q.Count > 0)
+        {
+            var (id, d) = q.Dequeue();
+            foreach (var adj in Catalog.RegionById[id].Adjacent)
+            {
+                if (!seen.Add(adj) || !Catalog.CanOccupy(unit.Type, Catalog.RegionById[adj].Kind))
+                {
+                    continue;
+                }
+
+                if (adj == to)
+                {
+                    return d + 1;
+                }
+
+                q.Enqueue((adj, d + 1));
+            }
+        }
+
+        return null;
+    }
+
+    private string? NextStep(UnitInstance unit, string dest)
+    {
+        string? best = null;
+        var bestDist = int.MaxValue;
+        foreach (var adj in Catalog.RegionById[unit.RegionId].Adjacent)
+        {
+            if (!Catalog.CanOccupy(unit.Type, Catalog.RegionById[adj].Kind))
+            {
+                continue;
+            }
+
+            var d = Distance(adj, dest, unit);
+            if (d is null)
+            {
+                continue;
+            }
+
+            if (d < bestDist)
+            {
+                bestDist = d.Value;
+                best = adj;
+            }
+        }
+
+        return best;
+    }
+}
