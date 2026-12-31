@@ -56,8 +56,11 @@ Saves are JSON files in `%LOCALAPPDATA%\SolWar2127\`. **Save** writes a new camp
 
 ## Modes
 
+- **Tutorial**: a guided Concord turn covering the map, build, deploy, move, combat, and income.
 - **Single Player vs AI**: you command the Terran Concord. The Combine builds, moves toward weak or valuable regions, and attacks when the odds look acceptable.
-- **Hotseat Two-Player**: both powers are human. Pass the machine after each Income phase.
+- **Hotseat 2 Players**: Concord versus Combine on one machine.
+- **Hotseat 4 Commanders**: two commanders per alliance. Earth and Titan stay with the senior commanders; remaining starting worlds are split.
+- **Online Host / Join**: 2 to 4 commanders over TCP port 21270. The host is authoritative. Use a LAN address or a forwarded port.
 
 ## Rules
 

@@ -25,6 +25,7 @@ public static class CombatResolver
             battle.Winner = attacker;
             battle.Log.Add(new CombatLogEntry { Round = 0, Text = "Region occupied without resistance." });
             state.Regions[regionId].Owner = attacker;
+            state.Regions[regionId].Controller = state.ActivePlayer;
             state.Regions[regionId].Contested = false;
         }
 
@@ -56,13 +57,8 @@ public static class CombatResolver
 
         var attackers = Living(state, battle.RegionId, battle.Attacker);
         var defenders = Living(state, battle.RegionId, battle.Defender);
-        var atkFaction = state.Factions[battle.Attacker];
-        var defFaction = battle.Defender == FactionId.Neutral
-            ? new FactionState { Id = FactionId.Neutral }
-            : state.Factions[battle.Defender];
-
-        var attackerHits = Fire(battle, attackers, attackers, atkFaction, attacking: true, rng);
-        var defenderHits = Fire(battle, defenders, defenders, defFaction, attacking: false, rng);
+        var attackerHits = Fire(state, battle, attackers, attackers, attacking: true, rng);
+        var defenderHits = Fire(state, battle, defenders, defenders, attacking: false, rng);
 
         attackerHits = Math.Max(0, attackerHits - LatticeCount(defenders));
         defenderHits = Math.Max(0, defenderHits - LatticeCount(attackers));
@@ -269,6 +265,7 @@ public static class CombatResolver
         {
             battle.Winner = battle.Attacker;
             state.Regions[battle.RegionId].Owner = battle.Attacker;
+            state.Regions[battle.RegionId].Controller = attackers[0].Controller;
             battle.Log.Add(new CombatLogEntry { Round = battle.Round, Text = "Attacker holds the region." });
         }
         else if (defenders.Count > 0)
@@ -280,6 +277,7 @@ public static class CombatResolver
         {
             battle.Winner = null;
             state.Regions[battle.RegionId].Owner = FactionId.Neutral;
+            state.Regions[battle.RegionId].Controller = PlayerId.None;
             battle.Log.Add(new CombatLogEntry { Round = battle.Round, Text = "Both sides were wiped out. The region is independent." });
         }
 
@@ -293,16 +291,13 @@ public static class CombatResolver
             // Neutral militia is not used; nothing to disable.
         }
 
-        var sourceFaction = state.Factions[source];
-        var disablesPerLance = sourceFaction.Researched.Contains(TechId.GhostProtocols) ? 2 : 1;
-        var lances = Living(state, battle.RegionId, source).Count(u => u.Type == UnitTypeId.CipherLance);
-        var budget = lances * disablesPerLance;
+        var lances = Living(state, battle.RegionId, source).Where(u => u.Type == UnitTypeId.CipherLance).ToList();
+        var budget = lances.Sum(l => TechOf(state, l).Researched.Contains(TechId.GhostProtocols) ? 2 : 1);
         if (budget <= 0)
         {
             return;
         }
 
-        var hardened = state.Factions.TryGetValue(target, out var tf) && tf.Researched.Contains(TechId.HardenedCores);
         var candidates = Living(state, battle.RegionId, target)
             .Where(u => Catalog.Units[u.Type].IsAiControlled && !u.DisabledThisRound)
             .OrderByDescending(u => Catalog.Units[u.Type].Attack)
@@ -316,6 +311,7 @@ public static class CombatResolver
                 break;
             }
 
+            var hardened = TechOf(state, unit).Researched.Contains(TechId.HardenedCores);
             if (hardened && !unit.HardenedShrugUsed)
             {
                 unit.HardenedShrugUsed = true;
@@ -338,20 +334,28 @@ public static class CombatResolver
         }
     }
 
+    private static PlayerState TechOf(GameState state, UnitInstance unit)
+    {
+        CampaignSetup.EnsurePlayers(state);
+        return state.Players.FirstOrDefault(p => p.Id == unit.Controller)
+               ?? state.Players.First(p => p.Faction == unit.Owner);
+    }
+
     private static int Fire(
+        GameState state,
         BattleState battle,
         List<UnitInstance> firers,
         List<UnitInstance> allies,
-        FactionState faction,
         bool attacking,
         IRng rng)
     {
         var hits = 0;
         foreach (var unit in firers)
         {
+            var tech = TechOf(state, unit);
             var needed = attacking
-                ? Catalog.EffectiveAttack(unit, faction, allies)
-                : Catalog.EffectiveDefense(unit, faction, allies);
+                ? Catalog.EffectiveAttack(unit, tech, allies)
+                : Catalog.EffectiveDefense(unit, tech, allies);
             if (unit.DisabledThisRound)
             {
                 battle.LastShots.Add(new ShotEvent

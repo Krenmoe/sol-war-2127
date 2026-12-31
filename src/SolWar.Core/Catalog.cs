@@ -231,10 +231,10 @@ public static class Catalog
         return domain != UnitDomain.Ground;
     }
 
-    public static int EffectiveMove(UnitTypeId type, FactionState faction)
+    public static int EffectiveMove(UnitTypeId type, PlayerState player)
     {
         var move = Units[type].Move;
-        if (move > 0 && Units[type].Domain == UnitDomain.Space && faction.Researched.Contains(TechId.FusionTorches))
+        if (move > 0 && Units[type].Domain == UnitDomain.Space && player.Researched.Contains(TechId.FusionTorches))
         {
             move += 1;
         }
@@ -242,17 +242,20 @@ public static class Catalog
         return move;
     }
 
-    public static int EffectiveAttack(UnitInstance unit, FactionState faction, IReadOnlyList<UnitInstance> allies)
+    public static int EffectiveMove(UnitTypeId type, FactionState faction) =>
+        EffectiveMove(type, new PlayerState { Researched = faction.Researched });
+
+    public static int EffectiveAttack(UnitInstance unit, PlayerState player, IReadOnlyList<UnitInstance> allies)
     {
         var def = Units[unit.Type];
         var atk = def.Attack;
-        if (faction.Researched.Contains(TechId.AutonomyMesh) &&
+        if (player.Researched.Contains(TechId.AutonomyMesh) &&
             unit.Type is UnitTypeId.NeedleSwarm or UnitTypeId.IronLegion or UnitTypeId.SiegeWalker)
         {
             atk += 1;
         }
 
-        if (faction.Researched.Contains(TechId.AntimatterTips) &&
+        if (player.Researched.Contains(TechId.AntimatterTips) &&
             unit.Type is UnitTypeId.RailFrigate or UnitTypeId.GhostCorvette or UnitTypeId.AegisDreadnought)
         {
             atk += 1;
@@ -261,16 +264,19 @@ public static class Catalog
         return Math.Clamp(atk, 1, 5);
     }
 
-    public static int EffectiveDefense(UnitInstance unit, FactionState faction, IReadOnlyList<UnitInstance> allies)
+    public static int EffectiveAttack(UnitInstance unit, FactionState faction, IReadOnlyList<UnitInstance> allies) =>
+        EffectiveAttack(unit, new PlayerState { Researched = faction.Researched }, allies);
+
+    public static int EffectiveDefense(UnitInstance unit, PlayerState player, IReadOnlyList<UnitInstance> allies)
     {
         var def = Units[unit.Type];
         var defense = def.Defense;
-        if (faction.Researched.Contains(TechId.AegisFields) && def.Domain == UnitDomain.Space)
+        if (player.Researched.Contains(TechId.AegisFields) && def.Domain == UnitDomain.Space)
         {
             defense += 1;
         }
 
-        if (faction.Researched.Contains(TechId.GhostProtocols) && unit.Type == UnitTypeId.CipherLance)
+        if (player.Researched.Contains(TechId.GhostProtocols) && unit.Type == UnitTypeId.CipherLance)
         {
             defense += 1;
         }
@@ -282,6 +288,12 @@ public static class Catalog
 
         return Math.Clamp(defense, 1, 5);
     }
+
+    public static int EffectiveDefense(UnitInstance unit, FactionState faction, IReadOnlyList<UnitInstance> allies) =>
+        EffectiveDefense(unit, new PlayerState { Researched = faction.Researched }, allies);
+
+    public static string PlayerName(PlayerId id, FactionId faction) =>
+        $"{FactionName(faction)} Commander {(int)id + 1}";
 
     private static IReadOnlyList<RegionDef> BuildRegions()
     {

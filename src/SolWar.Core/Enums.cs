@@ -10,7 +10,18 @@ public enum FactionId
 public enum GameMode
 {
     SinglePlayer = 0,
-    Hotseat = 1
+    Hotseat = 1,
+    Tutorial = 2,
+    Online = 3
+}
+
+public enum PlayerId
+{
+    None = -1,
+    P0 = 0,
+    P1 = 1,
+    P2 = 2,
+    P3 = 3
 }
 
 public enum TurnPhase

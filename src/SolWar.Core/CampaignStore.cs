@@ -39,14 +39,22 @@ public static class CampaignStore
         var json = File.ReadAllText(path);
         var state = JsonSerializer.Deserialize<GameState>(json, JsonOptions)
                     ?? throw new InvalidOperationException("Save file was empty.");
+        CampaignSetup.EnsurePlayers(state);
         return state;
     }
 
     public static string Serialize(GameState state) => JsonSerializer.Serialize(state, JsonOptions);
 
     public static GameState Deserialize(string json) =>
-        JsonSerializer.Deserialize<GameState>(json, JsonOptions)
-        ?? throw new InvalidOperationException("Save payload was empty.");
+        DeserializeCore(json);
+
+    private static GameState DeserializeCore(string json)
+    {
+        var state = JsonSerializer.Deserialize<GameState>(json, JsonOptions)
+                    ?? throw new InvalidOperationException("Save payload was empty.");
+        CampaignSetup.EnsurePlayers(state);
+        return state;
+    }
 
     public static IReadOnlyList<string> ListSaves(string? directory = null)
     {

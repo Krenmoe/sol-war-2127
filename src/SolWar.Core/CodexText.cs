@@ -6,6 +6,10 @@ public static class CodexText
     [
         ("The War",
             "The year is 2127. The Terran Concord holds the inner system from Mercury to Mars. The Outer Reach Combine holds Saturn, Titan, and the dark beyond. Between them lies a belt of freeports, ice vaults, and transfer lanes. This is a war of yards, income, and fleets."),
+        ("Commanders",
+            "Two main worlds decide the war: Helios Spire on Earth and Kronos Anchorage on Titan. A match may have two, three, or four commanders. With three or four, each alliance splits its remaining starting worlds among its commanders. Each commander has a private treasury, technology, and units. Allies share a faction and win or lose together."),
+        ("Tutorial and Online",
+            "Tutorial walks one Concord turn. Online play is host-authoritative over TCP port 21270. The host starts a 2, 3, or 4 commander lobby. Other players join with the host IP on a LAN or a forwarded port."),
         ("Victory",
             "You win at the end of your Income phase if you hold the enemy capital (Helios Spire on Earth for the Concord, Kronos Anchorage on Titan for the Combine), or if you hold at least 6 of the 9 key worlds: Earth, Luna, Mars, Ceres, Europa, Ganymede, Titan, Triton, and Charon."),
         ("Turn Phases",

@@ -15,7 +15,7 @@ public class AiAndSaveTests
         engine.EndPhase();
         engine.EndPhase();
         Assert.Equal(FactionId.Combine, engine.State.ActiveFaction);
-        Assert.False(engine.State.Factions[FactionId.Combine].IsHuman);
+        Assert.False(engine.State.Players[1].IsHuman);
 
         var creditsBefore = engine.Active.Credits;
         var ai = new AiOpponent(engine);
@@ -28,9 +28,9 @@ public class AiAndSaveTests
             Assert.True(Catalog.RegionById.ContainsKey(u.RegionId));
             Assert.True(Catalog.CanOccupy(u.Type, Catalog.RegionById[u.RegionId].Kind));
         });
-        Assert.True(engine.State.Factions[FactionId.Combine].Credits >= 0);
+        Assert.True(engine.State.Players[1].Credits >= 0);
         Assert.True(creditsBefore >= 0);
-        Assert.All(engine.State.Factions.Values, f => Assert.True(f.Credits >= 0));
+        Assert.All(engine.State.Players, p => Assert.True(p.Credits >= 0));
     }
 
     [Fact]
@@ -40,12 +40,13 @@ public class AiAndSaveTests
         engine.NewCampaign(GameMode.SinglePlayer, 21);
         engine.State.ActiveFaction = FactionId.Combine;
         engine.State.Phase = TurnPhase.ResearchBuild;
-        engine.State.Factions[FactionId.Combine].IsHuman = false;
-        CampaignSetup.ResetMoves(engine.State, FactionId.Combine);
-        var start = engine.Active.Credits + engine.IncomeOf(FactionId.Combine);
+        engine.State.ActivePlayer = PlayerId.P1;
+        engine.State.Players[1].IsHuman = false;
+        CampaignSetup.ResetMoves(engine.State, PlayerId.P1);
+        var start = engine.Active.Credits + engine.IncomeOf(PlayerId.P1);
         new AiOpponent(engine).PlayTurn();
-        Assert.True(engine.State.Factions[FactionId.Combine].Credits <= start + 5);
-        Assert.True(engine.State.Factions[FactionId.Combine].Credits >= 0);
+        Assert.True(engine.State.Players[1].Credits <= start + 5);
+        Assert.True(engine.State.Players[1].Credits >= 0);
     }
 
     [Fact]
@@ -65,7 +66,7 @@ public class AiAndSaveTests
         var jsonB = CampaignStore.Serialize(loaded);
         Assert.Equal(jsonA, jsonB);
         Assert.Equal(engine.State.Units.Count, loaded.Units.Count);
-        Assert.Contains(TechId.FusionTorches, loaded.Factions[FactionId.Concord].Researched);
+        Assert.Contains(TechId.FusionTorches, loaded.Players[0].Researched);
         Assert.Equal(engine.State.Regions["earth"].Owner, loaded.Regions["earth"].Owner);
         Directory.Delete(dir, true);
     }

@@ -45,7 +45,7 @@ public class PhaseAndVictoryTests
         engine.EndPhase();
         Assert.Equal(FactionId.Combine, engine.State.ActiveFaction);
         Assert.Equal(TurnPhase.ResearchBuild, engine.State.Phase);
-        Assert.True(engine.State.Factions[FactionId.Concord].Credits > before);
+        Assert.True(engine.State.Players[0].Credits > before);
     }
 
     [Fact]
