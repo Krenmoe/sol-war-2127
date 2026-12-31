@@ -2,6 +2,7 @@ using Microsoft.Xna.Framework;
 using Microsoft.Xna.Framework.Graphics;
 using Microsoft.Xna.Framework.Input;
 using SolWar.Core;
+using SolWar.Game.Net;
 using SolWar.Game.Rendering;
 using SolWar.Game.Ui;
 
@@ -42,12 +43,30 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     private int _battleSpeed = 1;
     private readonly Dictionary<Guid, Vector2> _battlePos = [];
     private string _saveNote = "";
+    private OnlineSession? _online;
+    private int _localSlot;
+    private int _lobbyCount = 2;
+    private string _joinHost = "127.0.0.1";
+    private bool _editingHost;
+    private bool _lobbyHostSetup;
+    private readonly Button _btnHostNow = new() { Label = "Start Hosting", Bounds = new Rectangle(760, 560, 400, 48) };
+    private readonly Button _btnContinue = new() { Label = "Continue", Bounds = new Rectangle(860, 980, 200, 44) };
+    private readonly Button _btnSkipTut = new() { Label = "Skip Tutorial", Bounds = new Rectangle(1080, 980, 200, 44) };
 
-    private readonly Button _btnSp = new() { Label = "Single Player vs AI", Bounds = new Rectangle(760, 430, 400, 52) };
-    private readonly Button _btnHs = new() { Label = "Hotseat Two-Player", Bounds = new Rectangle(760, 496, 400, 52) };
-    private readonly Button _btnLoad = new() { Label = "Load Campaign", Bounds = new Rectangle(760, 562, 400, 52) };
-    private readonly Button _btnCodex = new() { Label = "Codex", Bounds = new Rectangle(760, 628, 400, 52) };
-    private readonly Button _btnQuit = new() { Label = "Quit", Bounds = new Rectangle(760, 694, 400, 52) };
+    private readonly Button _btnSp = new() { Label = "Single Player vs AI", Bounds = new Rectangle(560, 360, 380, 48) };
+    private readonly Button _btnTut = new() { Label = "Tutorial", Bounds = new Rectangle(980, 360, 380, 48) };
+    private readonly Button _btnHs = new() { Label = "Hotseat 2 Players", Bounds = new Rectangle(560, 420, 380, 48) };
+    private readonly Button _btnHs4 = new() { Label = "Hotseat 4 Commanders", Bounds = new Rectangle(980, 420, 380, 48) };
+    private readonly Button _btnHost = new() { Label = "Online Host", Bounds = new Rectangle(560, 480, 380, 48) };
+    private readonly Button _btnJoin = new() { Label = "Online Join", Bounds = new Rectangle(980, 480, 380, 48) };
+    private readonly Button _btnLoad = new() { Label = "Load Campaign", Bounds = new Rectangle(560, 540, 380, 48) };
+    private readonly Button _btnCodex = new() { Label = "Codex", Bounds = new Rectangle(980, 540, 380, 48) };
+    private readonly Button _btnQuit = new() { Label = "Quit", Bounds = new Rectangle(760, 610, 400, 48) };
+    private readonly Button _btnLobby2 = new() { Label = "2 Players", Bounds = new Rectangle(560, 360, 240, 44) };
+    private readonly Button _btnLobby3 = new() { Label = "3 Players", Bounds = new Rectangle(820, 360, 240, 44) };
+    private readonly Button _btnLobby4 = new() { Label = "4 Players", Bounds = new Rectangle(1080, 360, 240, 44) };
+    private readonly Button _btnStartNet = new() { Label = "Start Match", Bounds = new Rectangle(760, 620, 400, 48) };
+    private readonly Button _btnConnect = new() { Label = "Connect", Bounds = new Rectangle(760, 560, 400, 48) };
     private readonly Button _btnEnd = new() { Label = "End Phase", Bounds = new Rectangle(1680, 20, 210, 44), Accent = new Color(90, 200, 140) };
     private readonly Button _btnMenu = new() { Label = "Menu", Bounds = new Rectangle(20, 20, 110, 44) };
     private readonly Button _btnSave = new() { Label = "Save", Bounds = new Rectangle(140, 20, 110, 44) };
@@ -104,8 +123,10 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             {
                 _screen = _screen == Screen.Battle ? Screen.Map : Screen.Menu;
             }
-            else if (_screen == Screen.Map)
+            else if (_screen is Screen.Map or Screen.Lobby)
             {
+                _online?.Dispose();
+                _online = null;
                 _screen = Screen.Menu;
             }
             else
@@ -114,10 +135,15 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             }
         }
 
+        PumpOnline();
+
         switch (_screen)
         {
             case Screen.Menu:
                 UpdateMenu();
+                break;
+            case Screen.Lobby:
+                UpdateLobby();
                 break;
             case Screen.Codex:
                 UpdateCodex();
@@ -158,6 +184,9 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         {
             case Screen.Menu:
                 DrawMenu();
+                break;
+            case Screen.Lobby:
+                DrawLobby();
                 break;
             case Screen.Codex:
                 DrawCodex();
@@ -208,9 +237,31 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         {
             StartCampaign(GameMode.SinglePlayer);
         }
+        else if (_btnTut.Clicked(_vmouse, click))
+        {
+            StartCampaign(GameMode.Tutorial);
+        }
         else if (_btnHs.Clicked(_vmouse, click))
         {
-            StartCampaign(GameMode.Hotseat);
+            StartCampaign(GameMode.Hotseat, 2);
+        }
+        else if (_btnHs4.Clicked(_vmouse, click))
+        {
+            StartCampaign(GameMode.Hotseat, 4);
+        }
+        else if (_btnHost.Clicked(_vmouse, click))
+        {
+            _online?.Dispose();
+            _online = null;
+            _lobbyHostSetup = true;
+            _editingHost = false;
+            _screen = Screen.Lobby;
+        }
+        else if (_btnJoin.Clicked(_vmouse, click))
+        {
+            _screen = Screen.Lobby;
+            _lobbyHostSetup = false;
+            _editingHost = true;
         }
         else if (_btnLoad.Clicked(_vmouse, click))
         {
@@ -266,9 +317,34 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             return;
         }
 
+        if (_engine.State.Mode == GameMode.Tutorial && click)
+        {
+            if (_btnSkipTut.Clicked(_vmouse, true))
+            {
+                _engine.State.TutorialComplete = true;
+                _engine.State.TutorialStep = TutorialScript.Steps.Length - 1;
+                return;
+            }
+
+            if (TutorialScript.Current(_engine.State).Id == "welcome" && _btnContinue.Clicked(_vmouse, true))
+            {
+                TutorialScript.Notify(_engine.State, "continue");
+                return;
+            }
+        }
+
         if (_btnEnd.Clicked(_vmouse, click) && HumanTurn())
         {
-            AdvancePhase();
+            if (_engine.State.Mode == GameMode.Online && _online is { IsHost: false })
+            {
+                Issue(new NetCommand { Kind = NetCommandKind.EndPhase, Player = _engine.State.ActivePlayer });
+            }
+            else
+            {
+                AdvancePhase();
+                BroadcastState();
+            }
+
             return;
         }
 
@@ -286,7 +362,11 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         if (click && hit is not null)
         {
             _selectedRegion = hit;
-            var units = _engine.State.Units.Where(u => u.RegionId == hit && u.Owner == _engine.State.ActiveFaction).ToList();
+            var units = _engine.State.Units.Where(u => u.RegionId == hit && u.Controller == _engine.State.ActivePlayer).ToList();
+            if (hit == "earth")
+            {
+                TutorialScript.Notify(_engine.State, "select_earth");
+            }
             _selectedUnits.Clear();
             foreach (var u in units)
             {
@@ -310,7 +390,13 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
                     var moved = 0;
                     foreach (var id in _selectedUnits.ToList())
                     {
-                        if (_engine.TryMove(id, dest))
+                        if (Issue(new NetCommand
+                            {
+                                Kind = NetCommandKind.Move,
+                                UnitId = id,
+                                RegionId = dest,
+                                Player = _engine.State.ActivePlayer
+                            }))
                         {
                             moved++;
                         }
@@ -340,7 +426,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         if (_engine.State.Phase == TurnPhase.Combat && click && hit is not null &&
             _engine.State.ContestedRegionIds.Contains(hit))
         {
-            if (_engine.BeginCombat(hit))
+            if (Issue(new NetCommand { Kind = NetCommandKind.BeginCombat, RegionId = hit, Player = _engine.State.ActivePlayer }))
             {
                 StartBattleView();
             }
@@ -388,7 +474,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         {
             if (click)
             {
-                _engine.CloseBattle();
+                Issue(new NetCommand { Kind = NetCommandKind.CloseBattle, Player = _engine.State.ActivePlayer });
                 _screen = Screen.Map;
                 ContinueCombatQueue();
             }
@@ -402,7 +488,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             {
                 if (Vector2.Distance(pos, _vmouse.ToVector2()) < 28)
                 {
-                    if (_engine.AssignCasualty(id))
+                    if (Issue(new NetCommand { Kind = NetCommandKind.AssignCasualty, UnitId = id, Player = _engine.State.ActivePlayer }))
                     {
                         _fx.Explode(pos, Color.OrangeRed, _fxRng);
                         LayoutBattle();
@@ -419,12 +505,13 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
         if (_btnFight.Clicked(_vmouse, click) && !battle.AwaitingCasualties && !_battleAnimating)
         {
-            FireRound();
+            Issue(new NetCommand { Kind = NetCommandKind.ResolveRound, Player = _engine.State.ActivePlayer });
+            FireRoundVisuals();
         }
 
         if (_btnAutoCas.Clicked(_vmouse, click) && battle.AwaitingCasualties)
         {
-            _engine.AutoAssignCasualties();
+            Issue(new NetCommand { Kind = NetCommandKind.AutoCasualties, Player = _engine.State.ActivePlayer });
             LayoutBattle();
             if (_engine.State.ActiveBattle is null)
             {
@@ -434,7 +521,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
         if (_btnRetreat.Clicked(_vmouse, click))
         {
-            _engine.Retreat();
+            Issue(new NetCommand { Kind = NetCommandKind.Retreat, Player = _engine.State.ActivePlayer });
             _screen = Screen.Map;
         }
     }
@@ -449,18 +536,23 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
     private void DrawMenu()
     {
-        _draw.TextTitle("SOL WAR 2127", new Vector2(700, 220), new Color(240, 210, 140));
-        _draw.Text("A war for the solar system", new Vector2(800, 290), new Color(160, 180, 210));
-        _draw.Text("Terran Concord  vs  Outer Reach Combine", new Vector2(740, 330), Color.White);
+        _draw.TextTitle("SOL WAR 2127", new Vector2(700, 180), new Color(240, 210, 140));
+        _draw.Text("A war for the solar system", new Vector2(800, 250), new Color(160, 180, 210));
+        _draw.Text("Two main worlds. Up to four commanders.", new Vector2(740, 290), Color.White);
         _btnSp.Draw(_draw, _vmouse);
+        _btnTut.Draw(_draw, _vmouse);
         _btnHs.Draw(_draw, _vmouse);
+        _btnHs4.Draw(_draw, _vmouse);
+        _btnHost.Draw(_draw, _vmouse);
+        _btnJoin.Draw(_draw, _vmouse);
         _btnLoad.Draw(_draw, _vmouse);
         _btnCodex.Draw(_draw, _vmouse);
         _btnQuit.Draw(_draw, _vmouse);
-        _draw.Text("Saves live in %LOCALAPPDATA%\\SolWar2127", new Vector2(760, 770), new Color(140, 150, 170));
+        _draw.Text("Online uses TCP port 21270. Host, then others join by IP. Saves: %LOCALAPPDATA%\\SolWar2127",
+            new Vector2(520, 690), new Color(140, 150, 170));
         if (!string.IsNullOrEmpty(_saveNote))
         {
-            _draw.Text(_saveNote, new Vector2(700, 810), Color.Orange);
+            _draw.Text(_saveNote, new Vector2(700, 730), Color.Orange);
         }
     }
 
@@ -519,15 +611,18 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         }
         else if (_engine.State.Phase == TurnPhase.Income)
         {
-            _draw.Text($"Income ready: {_engine.IncomeOf(_engine.State.ActiveFaction)} credits. End phase to collect and pass.",
+            _draw.Text($"Income ready: {_engine.IncomeOf(_engine.State.ActivePlayer)} credits. End phase to collect and pass.",
                 new Vector2(40, 1000), Color.White);
         }
 
         if (!HumanTurn())
         {
             _draw.Fill(0, 0, VirtualW, VirtualH, new Color(0, 0, 0, 80));
-            _draw.TextCentered("AI is plotting...", new Rectangle(0, 500, VirtualW, 40), Color.White, true);
+            var wait = _engine.State.Mode == GameMode.Online ? "Waiting for the active commander..." : "AI is plotting...";
+            _draw.TextCentered(wait, new Rectangle(0, 500, VirtualW, 40), Color.White, true);
         }
+
+        DrawTutorialOverlay();
     }
 
     private void DrawBattle(Vector2 shake)
@@ -609,8 +704,8 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         _btnEnd.Enabled = HumanTurn() && _engine.State.Phase != TurnPhase.GameOver;
         _btnEnd.Draw(_draw, _vmouse);
         var f = _engine.State.ActiveFaction;
-        _draw.Text($"{Catalog.FactionName(f)}   Turn {_engine.State.TurnNumber}   {_engine.State.Phase}", new Vector2(280, 18), ShipArt.FactionColor(f), true);
-        _draw.Text($"Credits {_engine.Active.Credits}    Income {_engine.IncomeOf(f)}    Key worlds {_engine.KeyWorldsHeld(f)}/{Catalog.KeyWorldsToWin}",
+        _draw.Text($"{_engine.Active.Name}   Turn {_engine.State.TurnNumber}   {_engine.State.Phase}", new Vector2(280, 18), ShipArt.FactionColor(f), true);
+        _draw.Text($"Credits {_engine.Active.Credits}    Income {_engine.IncomeOf(_engine.State.ActivePlayer)}    Key worlds {_engine.KeyWorldsHeld(f)}/{Catalog.KeyWorldsToWin}",
             new Vector2(280, 46), Color.White);
         _draw.Text(_engine.State.StatusMessage, new Vector2(900, 46), new Color(180, 190, 210));
     }
@@ -699,10 +794,14 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         _draw.Text(def.Name, new Vector2(1510, 110), Color.White, true);
         _draw.Text(def.Body, new Vector2(1510, 138), new Color(170, 180, 200));
         _draw.Text($"Owner: {Catalog.FactionName(st.Owner)}", new Vector2(1510, 168), ShipArt.FactionColor(st.Owner));
+        if (st.Controller != PlayerId.None)
+        {
+            _draw.Text($"Commander: {_engine.Player(st.Controller).Name}", new Vector2(1510, 214), Color.White);
+        }
         _draw.Text($"Income {def.Income}   {def.Kind}{(def.IsFactory ? "  Factory" : "")}{(def.IsKeyWorld ? "  Key" : "")}",
             new Vector2(1510, 194), Color.White);
-        _draw.Wrap(def.Codex, new Vector2(1510, 226), 370, new Color(190, 196, 210));
-        var y = 300;
+        _draw.Wrap(def.Codex, new Vector2(1510, 242), 370, new Color(190, 196, 210));
+        var y = 320;
         _draw.Text("Garrison", new Vector2(1510, y), new Color(232, 176, 72), true);
         y += 28;
         foreach (var group in _engine.State.Units.Where(u => u.RegionId == _selectedRegion).GroupBy(u => (u.Owner, u.Type)))
@@ -764,14 +863,8 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             if (r.Contains(_vmouse))
             {
                 _buildPick = u.Id;
-                if (!_engine.TryQueueBuild(u.Id))
-                {
-                    Toast(_engine.State.StatusMessage);
-                }
-                else
-                {
-                    Toast(_engine.State.StatusMessage);
-                }
+                Issue(new NetCommand { Kind = NetCommandKind.QueueBuild, Unit = u.Id, Player = _engine.State.ActivePlayer });
+                Toast(_engine.State.StatusMessage);
 
                 return;
             }
@@ -785,14 +878,8 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             var r = new Rectangle(tx, 964, 220, 56);
             if (r.Contains(_vmouse))
             {
-                if (!_engine.TryResearch(t.Id))
-                {
-                    Toast(_engine.State.StatusMessage);
-                }
-                else
-                {
-                    Toast(_engine.State.StatusMessage);
-                }
+                Issue(new NetCommand { Kind = NetCommandKind.Research, Tech = t.Id, Player = _engine.State.ActivePlayer });
+                Toast(_engine.State.StatusMessage);
 
                 return;
             }
@@ -826,14 +913,14 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         {
             if (_keys.IsKeyDown(key) && _prevKeys.IsKeyUp(key))
             {
-                if (!_engine.TryDeploy(_selectedRegion, type))
+                Issue(new NetCommand
                 {
-                    Toast(_engine.State.StatusMessage);
-                }
-                else
-                {
-                    Toast(_engine.State.StatusMessage);
-                }
+                    Kind = NetCommandKind.Deploy,
+                    RegionId = _selectedRegion,
+                    Unit = type,
+                    Player = _engine.State.ActivePlayer
+                });
+                Toast(_engine.State.StatusMessage);
             }
         }
     }
@@ -885,7 +972,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     private void AutoDeployRemaining()
     {
         var factories = Catalog.Regions
-            .Where(r => r.IsFactory && _engine.State.Regions[r.Id].Owner == _engine.State.ActiveFaction)
+            .Where(r => r.IsFactory && _engine.State.Regions[r.Id].Controller == _engine.State.ActivePlayer)
             .OrderByDescending(r => r.Id == _selectedRegion)
             .ThenByDescending(r => r.Income);
         foreach (var (type, count) in _engine.Active.PendingDeploy.ToList())
@@ -901,9 +988,12 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         }
     }
 
-    private void StartCampaign(GameMode mode)
+    private void StartCampaign(GameMode mode, int playerCount = 2)
     {
-        _engine.NewCampaign(mode, Environment.TickCount);
+        _online?.Dispose();
+        _online = null;
+        _localSlot = 0;
+        _engine.NewCampaign(mode, Environment.TickCount, playerCount);
         _selectedRegion = "earth";
         _screen = Screen.Map;
         Toast(_engine.State.StatusMessage);
@@ -956,7 +1046,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         Place(battle.Defender, 1400);
     }
 
-    private void FireRound()
+    private void FireRoundVisuals()
     {
         var battle = _engine.State.ActiveBattle;
         if (battle is null)
@@ -964,7 +1054,6 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             return;
         }
 
-        _engine.ResolveCombatRound();
         battle = _engine.State.ActiveBattle;
         if (battle is null)
         {
@@ -1033,7 +1122,20 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         }
     }
 
-    private bool HumanTurn() => _engine.State.Factions[_engine.State.ActiveFaction].IsHuman;
+    private bool HumanTurn()
+    {
+        if (!_engine.Active.IsHuman)
+        {
+            return false;
+        }
+
+        if (_engine.State.Mode == GameMode.Online)
+        {
+            return (int)_engine.State.ActivePlayer == _localSlot;
+        }
+
+        return true;
+    }
 
     private Vector2 RegionScreen(string id)
     {
@@ -1095,12 +1197,239 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         _bloomRt = new RenderTarget2D(GraphicsDevice, VirtualW, VirtualH, false, SurfaceFormat.Color, DepthFormat.None);
     }
 
+    private void UpdateLobby()
+    {
+        var click = Input.Pressed(_mouse, _prevMouse);
+        if (_btnBack.Clicked(_vmouse, click))
+        {
+            _online?.Dispose();
+            _online = null;
+            _screen = Screen.Menu;
+            return;
+        }
+
+        if (_online is null)
+        {
+            if (_btnLobby2.Clicked(_vmouse, click)) _lobbyCount = 2;
+            if (_btnLobby3.Clicked(_vmouse, click)) _lobbyCount = 3;
+            if (_btnLobby4.Clicked(_vmouse, click)) _lobbyCount = 4;
+            if (_lobbyHostSetup)
+            {
+                if (_btnHostNow.Clicked(_vmouse, click))
+                {
+                    _online = new OnlineSession();
+                    _online.Host(_lobbyCount, "Host");
+                    _localSlot = 0;
+                }
+
+                return;
+            }
+
+            HandleHostTyping();
+            if (_btnConnect.Clicked(_vmouse, click))
+            {
+                try
+                {
+                    _online = new OnlineSession();
+                    _online.Join(_joinHost, "Guest");
+                }
+                catch (Exception ex)
+                {
+                    _saveNote = ex.Message;
+                    _online = null;
+                }
+            }
+
+            return;
+        }
+
+        if (_online.IsHost)
+        {
+            if (_btnLobby2.Clicked(_vmouse, click)) { _lobbyCount = 2; }
+            if (_btnStartNet.Clicked(_vmouse, click) && _online.LobbyNames.Count >= _online.PlayerCount)
+            {
+                var seed = Environment.TickCount;
+                _engine.NewCampaign(GameMode.Online, seed, _online.PlayerCount);
+                _online.Broadcast(new NetEnvelope
+                {
+                    Type = "start",
+                    Seed = seed,
+                    PlayerCount = _online.PlayerCount,
+                    Payload = NetCommandBus.SerializeState(_engine.State)
+                });
+                _screen = Screen.Map;
+                _selectedRegion = "earth";
+            }
+        }
+    }
+
+    private void DrawLobby()
+    {
+        _btnBack.Draw(_draw, _vmouse);
+        _draw.TextTitle("ONLINE LOBBY", new Vector2(700, 180), new Color(240, 210, 140));
+        if (_online is null)
+        {
+            _btnLobby2.Draw(_draw, _vmouse);
+            _btnLobby3.Draw(_draw, _vmouse);
+            _btnLobby4.Draw(_draw, _vmouse);
+            _draw.Text($"Selected: {_lobbyCount} commanders. Earth and Titan stay the two main worlds.", new Vector2(620, 420), Color.White);
+            if (_lobbyHostSetup)
+            {
+                _btnHostNow.Draw(_draw, _vmouse);
+            }
+            else
+            {
+                _draw.Text("Join a host. Type the IP, then Connect.", new Vector2(700, 450), Color.White);
+                _draw.Fill(760, 480, 400, 48, new Color(20, 22, 32));
+                _draw.Rect(new Rectangle(760, 480, 400, 48), Color.Gold);
+                _draw.TextCentered(_joinHost + (_editingHost ? "_" : ""), new Rectangle(760, 480, 400, 48), Color.White);
+                _btnConnect.Draw(_draw, _vmouse);
+            }
+        }
+        else
+        {
+            _draw.Text(_online.Status, new Vector2(700, 280), Color.White);
+            var y = 340;
+            foreach (var name in _online.LobbyNames)
+            {
+                _draw.Text(name, new Vector2(760, y), Color.Gold);
+                y += 28;
+            }
+
+            if (_online.IsHost)
+            {
+                _btnStartNet.Enabled = _online.LobbyNames.Count >= _online.PlayerCount;
+                _btnStartNet.Draw(_draw, _vmouse);
+            }
+        }
+
+        if (!string.IsNullOrEmpty(_saveNote))
+        {
+            _draw.Text(_saveNote, new Vector2(700, 700), Color.Orange);
+        }
+    }
+
+    private void HandleHostTyping()
+    {
+        foreach (var key in _keys.GetPressedKeys())
+        {
+            if (_prevKeys.IsKeyDown(key))
+            {
+                continue;
+            }
+
+            if (key == Keys.Back && _joinHost.Length > 0)
+            {
+                _joinHost = _joinHost[..^1];
+            }
+            else if (key == Keys.OemPeriod || key == Keys.Decimal)
+            {
+                _joinHost += ".";
+            }
+            else if (key >= Keys.D0 && key <= Keys.D9)
+            {
+                _joinHost += (char)('0' + (key - Keys.D0));
+            }
+            else if (key >= Keys.NumPad0 && key <= Keys.NumPad9)
+            {
+                _joinHost += (char)('0' + (key - Keys.NumPad0));
+            }
+        }
+    }
+
+    private void PumpOnline()
+    {
+        if (_online is null)
+        {
+            return;
+        }
+
+        while (_online.TryDequeue(out var env))
+        {
+            if (env.Type == "welcome")
+            {
+                _localSlot = env.Slot;
+            }
+            else if (env.Type == "lobby" && !string.IsNullOrEmpty(env.Payload))
+            {
+                _online.LobbyNames.Clear();
+                _online.LobbyNames.AddRange(env.Payload.Split('|'));
+            }
+            else if (env.Type == "start")
+            {
+                _engine = new GameEngine(NetCommandBus.DeserializeState(env.Payload), new SeededRng(env.Seed == 0 ? 1 : env.Seed));
+                _screen = Screen.Map;
+                _selectedRegion = "earth";
+            }
+            else if (env.Type == "cmd" && env.Command is not null && _online.IsHost)
+            {
+                NetCommandBus.Apply(_engine, env.Command);
+                BroadcastState();
+                if (_engine.State.ActiveBattle is not null)
+                {
+                    StartBattleView();
+                }
+            }
+            else if (env.Type == "state")
+            {
+                _engine = new GameEngine(NetCommandBus.DeserializeState(env.Payload), _engine.Rng);
+                if (_engine.State.ActiveBattle is not null && _screen != Screen.Battle)
+                {
+                    StartBattleView();
+                }
+            }
+        }
+    }
+
+    private bool Issue(NetCommand command)
+    {
+        command.Player = _engine.State.ActivePlayer;
+        if (_online is { IsConnected: true, IsHost: false })
+        {
+            _online.SendToHost(new NetEnvelope { Type = "cmd", Command = command });
+            return true;
+        }
+
+        var ok = NetCommandBus.Apply(_engine, command);
+        BroadcastState();
+        return ok;
+    }
+
+    private void BroadcastState()
+    {
+        if (_online is { IsHost: true })
+        {
+            _online.Broadcast(new NetEnvelope { Type = "state", Payload = NetCommandBus.SerializeState(_engine.State) });
+        }
+    }
+
+    private void DrawTutorialOverlay()
+    {
+        if (_engine.State.Mode != GameMode.Tutorial)
+        {
+            return;
+        }
+
+        var step = TutorialScript.Current(_engine.State);
+        _draw.Fill(300, 86, 1320, 70, new Color(12, 14, 22, 230));
+        _draw.Rect(new Rectangle(300, 86, 1320, 70), Color.Gold);
+        _draw.Text(step.Title, new Vector2(320, 94), Color.Gold, true);
+        _draw.Text(step.Prompt, new Vector2(320, 120), Color.White);
+        if (step.Id == "welcome")
+        {
+            _btnContinue.Draw(_draw, _vmouse);
+        }
+
+        _btnSkipTut.Draw(_draw, _vmouse);
+    }
+
     private enum Screen
     {
         Menu,
         Codex,
         Map,
         Battle,
-        Victory
+        Victory,
+        Lobby
     }
 }

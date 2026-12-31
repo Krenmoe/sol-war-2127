@@ -5,6 +5,7 @@ public sealed class UnitInstance
     public Guid Id { get; set; } = Guid.NewGuid();
     public UnitTypeId Type { get; set; }
     public FactionId Owner { get; set; }
+    public PlayerId Controller { get; set; } = PlayerId.P0;
     public string RegionId { get; set; } = "";
     public int RemainingMove { get; set; }
     public bool HasMoved { get; set; }
@@ -17,7 +18,20 @@ public sealed class RegionState
 {
     public string Id { get; set; } = "";
     public FactionId Owner { get; set; } = FactionId.Neutral;
+    public PlayerId Controller { get; set; } = PlayerId.None;
     public bool Contested { get; set; }
+}
+
+public sealed class PlayerState
+{
+    public PlayerId Id { get; set; }
+    public string Name { get; set; } = "";
+    public FactionId Faction { get; set; }
+    public int Credits { get; set; }
+    public HashSet<TechId> Researched { get; set; } = [];
+    public Dictionary<UnitTypeId, int> PendingDeploy { get; set; } = [];
+    public bool IsHuman { get; set; } = true;
+    public bool Connected { get; set; } = true;
 }
 
 public sealed class FactionState
@@ -70,10 +84,15 @@ public sealed class GameState
     public int Seed { get; set; }
     public int TurnNumber { get; set; } = 1;
     public FactionId ActiveFaction { get; set; } = FactionId.Concord;
+    public PlayerId ActivePlayer { get; set; } = PlayerId.P0;
+    public int PlayerCount { get; set; } = 2;
     public TurnPhase Phase { get; set; } = TurnPhase.ResearchBuild;
     public FactionId? Victor { get; set; }
     public string VictoryReason { get; set; } = "";
     public Dictionary<FactionId, FactionState> Factions { get; set; } = [];
+    public List<PlayerState> Players { get; set; } = [];
+    public int TutorialStep { get; set; }
+    public bool TutorialComplete { get; set; }
     public Dictionary<string, RegionState> Regions { get; set; } = [];
     public List<UnitInstance> Units { get; set; } = [];
     public BattleState? ActiveBattle { get; set; }

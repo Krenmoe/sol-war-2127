@@ -54,8 +54,8 @@ public class CombatTests
         state.ActiveFaction = FactionId.Concord;
         state.Phase = TurnPhase.Combat;
         state.Regions["ceres"].Owner = FactionId.Combine;
-        state.Units.Add(new UnitInstance { Type = UnitTypeId.SiegeWalker, Owner = FactionId.Concord, RegionId = "ceres" });
-        state.Units.Add(new UnitInstance { Type = UnitTypeId.AegisLattice, Owner = FactionId.Combine, RegionId = "ceres" });
+        state.Units.Add(new UnitInstance { Type = UnitTypeId.SiegeWalker, Owner = FactionId.Concord, Controller = PlayerId.P0, RegionId = "ceres" });
+        state.Units.Add(new UnitInstance { Type = UnitTypeId.AegisLattice, Owner = FactionId.Combine, Controller = PlayerId.P1, RegionId = "ceres" });
         var engine = new GameEngine(state, new ScriptedRng(1));
         engine.BeginCombat("ceres");
         engine.ResolveCombatRound();
@@ -74,8 +74,8 @@ public class CombatTests
         state.Phase = TurnPhase.Combat;
         state.ActiveFaction = FactionId.Concord;
         state.Regions["mars"].Owner = FactionId.Combine;
-        state.Units.Add(new UnitInstance { Type = UnitTypeId.CipherLance, Owner = FactionId.Concord, RegionId = "mars" });
-        state.Units.Add(new UnitInstance { Type = UnitTypeId.AegisDreadnought, Owner = FactionId.Combine, RegionId = "mars" });
+        state.Units.Add(new UnitInstance { Type = UnitTypeId.CipherLance, Owner = FactionId.Concord, Controller = PlayerId.P0, RegionId = "mars" });
+        state.Units.Add(new UnitInstance { Type = UnitTypeId.AegisDreadnought, Owner = FactionId.Combine, Controller = PlayerId.P1, RegionId = "mars" });
         var engine = new GameEngine(state, new ScriptedRng(1));
         engine.BeginCombat("mars");
         engine.ResolveCombatRound();
@@ -112,6 +112,7 @@ public class CombatTests
             {
                 Type = UnitTypeId.NeedleSwarm,
                 Owner = FactionId.Concord,
+                Controller = PlayerId.P0,
                 RegionId = "ceres",
                 RemainingMove = 0
             });
@@ -123,6 +124,7 @@ public class CombatTests
             {
                 Type = UnitTypeId.IronLegion,
                 Owner = FactionId.Combine,
+                Controller = PlayerId.P1,
                 RegionId = "ceres"
             });
         }

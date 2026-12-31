@@ -10,6 +10,7 @@ public sealed class GameEngine
 
     public GameEngine(GameState state, IRng rng)
     {
+        CampaignSetup.EnsurePlayers(state);
         State = state;
         Rng = rng;
     }
@@ -17,15 +18,20 @@ public sealed class GameEngine
     public GameState State { get; private set; }
     public IRng Rng { get; }
 
-    public void NewCampaign(GameMode mode, int seed)
+    public void NewCampaign(GameMode mode, int seed, int playerCount = 2)
     {
-        State = CampaignSetup.CreateNew(mode, seed);
+        State = CampaignSetup.CreateNew(mode, seed, playerCount);
     }
 
-    public FactionState Active => State.Factions[State.ActiveFaction];
+    public PlayerState Active => State.Players.First(p => p.Id == State.ActivePlayer);
+
+    public PlayerState Player(PlayerId id) => State.Players.First(p => p.Id == id);
 
     public IEnumerable<UnitInstance> UnitsIn(string regionId) =>
         State.Units.Where(u => u.RegionId == regionId);
+
+    public int IncomeOf(PlayerId player) =>
+        Catalog.Regions.Where(r => State.Regions[r.Id].Controller == player).Sum(r => r.Income);
 
     public int IncomeOf(FactionId faction) =>
         Catalog.Regions.Where(r => State.Regions[r.Id].Owner == faction).Sum(r => r.Income);
@@ -53,7 +59,7 @@ public sealed class GameEngine
 
         Active.Credits -= def.Cost;
         Active.Researched.Add(tech);
-        State.StatusMessage = $"{Catalog.FactionName(State.ActiveFaction)} completed {def.Name}.";
+        State.StatusMessage = $"{Active.Name} completed {def.Name}.";
         return true;
     }
 
@@ -73,6 +79,11 @@ public sealed class GameEngine
         Active.Credits -= cost;
         Active.PendingDeploy[type] = Active.PendingDeploy.GetValueOrDefault(type) + count;
         State.StatusMessage = $"Queued {count} {Catalog.Units[type].Name}.";
+        if (type == UnitTypeId.IronLegion)
+        {
+            TutorialScript.Notify(State, "queue_legion");
+        }
+
         return true;
     }
 
@@ -103,7 +114,7 @@ public sealed class GameEngine
     public int FactoryCapacityRemaining(string regionId)
     {
         var def = Catalog.RegionById[regionId];
-        if (!def.IsFactory || State.Regions[regionId].Owner != State.ActiveFaction)
+        if (!def.IsFactory || State.Regions[regionId].Controller != State.ActivePlayer)
         {
             return 0;
         }
@@ -132,7 +143,7 @@ public sealed class GameEngine
 
         if (FactoryCapacityRemaining(regionId) < count)
         {
-            return Fail("Factory capacity exhausted or region is not a factory you own.");
+            return Fail("Factory capacity exhausted or you do not control this factory.");
         }
 
         Active.PendingDeploy[type] = pending - count;
@@ -147,6 +158,7 @@ public sealed class GameEngine
             {
                 Type = type,
                 Owner = State.ActiveFaction,
+                Controller = State.ActivePlayer,
                 RegionId = regionId,
                 RemainingMove = Catalog.EffectiveMove(type, Active),
                 CameFromRegionId = regionId
@@ -154,8 +166,12 @@ public sealed class GameEngine
         }
 
         State.DeployedThisTurn[regionId] = State.DeployedThisTurn.GetValueOrDefault(regionId) + count;
-
         State.StatusMessage = $"Deployed {count} {Catalog.Units[type].Name} to {region.Name}.";
+        if (type == UnitTypeId.IronLegion && regionId == "earth")
+        {
+            TutorialScript.Notify(State, "deploy_legion");
+        }
+
         return true;
     }
 
@@ -167,7 +183,7 @@ public sealed class GameEngine
         }
 
         var unit = State.Units.FirstOrDefault(u => u.Id == unitId);
-        if (unit is null || unit.Owner != State.ActiveFaction)
+        if (unit is null || unit.Controller != State.ActivePlayer)
         {
             return Fail("That unit cannot move.");
         }
@@ -203,13 +219,18 @@ public sealed class GameEngine
 
         RefreshContested();
         State.StatusMessage = $"{Catalog.Units[unit.Type].Name} moved to {destDef.Name}.";
+        if (destinationId == "ceres")
+        {
+            TutorialScript.Notify(State, "move_ceres");
+        }
+
         return true;
     }
 
     public bool TryMoveStack(string fromId, string toId, IReadOnlyCollection<Guid>? unitIds = null)
     {
         var movers = State.Units
-            .Where(u => u.RegionId == fromId && u.Owner == State.ActiveFaction && u.RemainingMove > 0)
+            .Where(u => u.RegionId == fromId && u.Controller == State.ActivePlayer && u.RemainingMove > 0)
             .Where(u => unitIds is null || unitIds.Contains(u.Id))
             .Select(u => u.Id)
             .ToList();
@@ -297,6 +318,7 @@ public sealed class GameEngine
         RefreshContested();
         OccupyIfAbandoned(regionId);
         RefreshContested();
+        TutorialScript.Notify(State, "battle_done");
     }
 
     public bool CollectIncome()
@@ -306,9 +328,9 @@ public sealed class GameEngine
             return Fail("Income is collected in the Income phase.");
         }
 
-        var gain = IncomeOf(State.ActiveFaction);
+        var gain = IncomeOf(State.ActivePlayer);
         Active.Credits += gain;
-        State.StatusMessage = $"{Catalog.FactionName(State.ActiveFaction)} collected {gain} credits.";
+        State.StatusMessage = $"{Active.Name} collected {gain} credits.";
         CheckVictory();
         return true;
     }
@@ -325,7 +347,8 @@ public sealed class GameEngine
         {
             case TurnPhase.ResearchBuild:
                 State.Phase = TurnPhase.DeployMove;
-                State.StatusMessage = $"{Catalog.FactionName(State.ActiveFaction)}: Deploy and Move.";
+                State.StatusMessage = $"{Active.Name}: Deploy and Move.";
+                TutorialScript.Notify(State, "phase_deploy");
                 return true;
             case TurnPhase.DeployMove:
                 RefundUndeployed();
@@ -335,7 +358,8 @@ public sealed class GameEngine
                 State.Phase = TurnPhase.Combat;
                 State.StatusMessage = State.ContestedRegionIds.Count == 0
                     ? "No battles this turn. End the Combat phase to collect income."
-                    : $"{Catalog.FactionName(State.ActiveFaction)}: Combat.";
+                    : $"{Active.Name}: Combat.";
+                TutorialScript.Notify(State, "phase_combat");
                 return true;
             case TurnPhase.Combat:
                 if (State.ActiveBattle is { Finished: false })
@@ -345,7 +369,8 @@ public sealed class GameEngine
 
                 AutoResolveRemainingBattles();
                 State.Phase = TurnPhase.Income;
-                State.StatusMessage = $"{Catalog.FactionName(State.ActiveFaction)}: Collect income.";
+                State.StatusMessage = $"{Active.Name}: Collect income.";
+                TutorialScript.Notify(State, "phase_income");
                 return true;
             case TurnPhase.Income:
                 CollectIncome();
@@ -356,6 +381,7 @@ public sealed class GameEngine
                 }
 
                 AdvanceTurn();
+                TutorialScript.Notify(State, "turn_done");
                 return true;
             default:
                 return false;
@@ -426,17 +452,17 @@ public sealed class GameEngine
         if (mine && !theirs)
         {
             region.Owner = State.ActiveFaction;
+            var occupier = State.Units.FirstOrDefault(u => u.RegionId == regionId && u.Controller == State.ActivePlayer)
+                           ?? State.Units.First(u => u.RegionId == regionId && u.Owner == State.ActiveFaction);
+            region.Controller = occupier.Controller;
             region.Contested = false;
         }
         else if (!mine && theirs)
         {
-            var holder = State.Units.First(u => u.RegionId == regionId).Owner;
-            region.Owner = holder;
+            var holder = State.Units.First(u => u.RegionId == regionId);
+            region.Owner = holder.Owner;
+            region.Controller = holder.Controller;
             region.Contested = false;
-        }
-        else if (!mine && !theirs && region.Owner != FactionId.Neutral)
-        {
-            // Empty owned regions stay owned until an enemy walks in.
         }
     }
 
@@ -478,19 +504,21 @@ public sealed class GameEngine
 
     private void AdvanceTurn()
     {
-        var next = Catalog.Opponent(State.ActiveFaction);
-        if (next == FactionId.Concord)
+        var order = State.Players.Select(p => p.Id).OrderBy(id => (int)id).ToList();
+        var idx = order.IndexOf(State.ActivePlayer);
+        var next = order[(idx + 1) % order.Count];
+        if (next == PlayerId.P0)
         {
             State.TurnNumber++;
         }
 
-        State.ActiveFaction = next;
+        State.ActivePlayer = next;
+        State.ActiveFaction = Player(next).Faction;
         State.Phase = TurnPhase.ResearchBuild;
         CampaignSetup.ResetMoves(State, next);
         State.DeployedThisTurn.Clear();
-
         RefreshContested();
-        State.StatusMessage = $"{Catalog.FactionName(next)}: Research and Build.";
+        State.StatusMessage = $"{Player(next).Name}: Research and Build.";
     }
 
     private bool Fail(string message)

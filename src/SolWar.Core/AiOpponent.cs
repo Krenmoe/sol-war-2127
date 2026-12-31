@@ -12,7 +12,7 @@ public sealed class AiOpponent
     public void PlayTurn()
     {
         var state = _engine.State;
-        if (state.Victor is not null || state.Factions[state.ActiveFaction].IsHuman)
+        if (state.Victor is not null || _engine.Active.IsHuman)
         {
             return;
         }
@@ -48,7 +48,7 @@ public sealed class AiOpponent
         }
     }
 
-    private void TryBuyTech(FactionState active)
+    private void TryBuyTech(PlayerState active)
     {
         TechId[] order =
         [
@@ -76,7 +76,7 @@ public sealed class AiOpponent
         }
     }
 
-    private UnitTypeId? ChooseBuild(FactionState active, bool threatenedCapital)
+    private UnitTypeId? ChooseBuild(PlayerState active, bool threatenedCapital)
     {
         if (threatenedCapital && active.Credits >= 4)
         {
@@ -119,7 +119,7 @@ public sealed class AiOpponent
     private void DeployAndMove()
     {
         var factories = Catalog.Regions
-            .Where(r => r.IsFactory && _engine.State.Regions[r.Id].Owner == _engine.State.ActiveFaction)
+            .Where(r => r.IsFactory && _engine.State.Regions[r.Id].Controller == _engine.State.ActivePlayer)
             .OrderByDescending(r => r.Income)
             .ToList();
 
@@ -142,7 +142,7 @@ public sealed class AiOpponent
         }
 
         var movers = _engine.State.Units
-            .Where(u => u.Owner == _engine.State.ActiveFaction && u.RemainingMove > 0)
+            .Where(u => u.Controller == _engine.State.ActivePlayer && u.RemainingMove > 0)
             .OrderByDescending(u => Catalog.Units[u.Type].Move)
             .Select(u => u.Id)
             .ToList();
