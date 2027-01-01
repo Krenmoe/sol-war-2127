@@ -21,12 +21,73 @@ public static class WorldMap
         return new Vector2(x, y);
     }
 
-    public static Vector2 Project(RegionDef region) =>
+    public static float Zoom { get; private set; } = 1f;
+    public static Vector2 Focus { get; private set; } = new(Left + Width / 2f, Top + Height / 2f);
+    public static MapAtlas? Atlas { get; set; }
+
+    public static Vector2 MapCenter => new(Left + Width / 2f, Top + Height / 2f);
+
+    public static Rectangle MapBounds => new(Left, Top, Width, Height);
+
+    public static Vector2 WorldPoint(RegionDef region) =>
         region.Kind == RegionKind.Orbit
             ? OrbitSlot(region.Id)
             : region.Lat != 0 || region.Lon != 0
                 ? Project(region.Lat, region.Lon)
                 : new Vector2(Left + region.MapX * Width, Top + region.MapY * Height);
+
+    public static Vector2 Project(RegionDef region)
+    {
+        var world = WorldPoint(region);
+        return region.Kind == RegionKind.Orbit ? world : ToScreen(world);
+    }
+
+    public static Vector2 ToScreen(Vector2 world) => MapCenter + (world - Focus) * Zoom;
+
+    public static Vector2 ToWorld(Vector2 screen) => Focus + (screen - MapCenter) / Zoom;
+
+    public static void ResetCamera()
+    {
+        Zoom = 1f;
+        Focus = MapCenter;
+    }
+
+    public static void ZoomTo(RegionDef region)
+    {
+        if (region.Kind == RegionKind.Orbit)
+        {
+            ResetCamera();
+            return;
+        }
+
+        Focus = WorldPoint(region);
+        Zoom = region.Kind == RegionKind.Sea ? 2.4f : 3.1f;
+        ClampFocus();
+    }
+
+    public static void NudgeZoom(float delta, Vector2 screen)
+    {
+        var before = ToWorld(screen);
+        Zoom = Math.Clamp(Zoom + delta, 1f, 5.5f);
+        if (Zoom <= 1.01f)
+        {
+            ResetCamera();
+            return;
+        }
+
+        var after = ToWorld(screen);
+        Focus += before - after;
+        ClampFocus();
+    }
+
+    private static void ClampFocus()
+    {
+        var halfW = Width / (2f * Zoom);
+        var halfH = Height / (2f * Zoom);
+        Focus = new Vector2(
+            Math.Clamp(Focus.X, Left + halfW, Left + Width - halfW),
+            Math.Clamp(Focus.Y, Top + halfH, Top + Height - halfH));
+    }
 
     public static Vector2 OrbitSlot(string id) => id switch
     {
@@ -43,27 +104,57 @@ public static class WorldMap
 
     public static void Draw(DrawUtil d)
     {
-        d.Fill(0, 78, 1480, 770, new Color(92, 68, 46));
-        d.Fill(18, 88, 1444, 742, new Color(214, 198, 164));
+        d.Fill(0, 78, 1480, 770, new Color(74, 56, 40));
+        d.Fill(18, 88, 1444, 742, new Color(206, 192, 162));
         DrawLinen(d);
-        d.Fill(Left, Top, Width, Height, new Color(168, 186, 196));
-        DrawGraticule(d);
-        foreach (var land in Continents)
+        if (Atlas is not null)
         {
-            var pts = land.Select(p => Project(p.Lat, p.Lon)).ToArray();
-            d.FillPoly(pts, new Color(186, 176, 142));
-            d.Poly(pts, new Color(92, 78, 58), 1.3f);
+            DrawAtlas(d);
+        }
+        else
+        {
+            d.Fill(Left, Top, Width, Height, new Color(46, 78, 96));
+            foreach (var land in Continents)
+            {
+                var pts = land.Select(p => ToScreen(Project(p.Lat, p.Lon))).ToArray();
+                d.FillPoly(pts, new Color(176, 164, 132));
+            }
         }
 
-        d.Rect(new Rectangle(Left, Top, Width, Height), new Color(78, 62, 44), 2);
+        d.Rect(new Rectangle(Left, Top, Width, Height), new Color(62, 50, 38), 2);
         d.Fill(28, 96, 1424, 64, new Color(198, 188, 168));
         d.Rect(new Rectangle(28, 96, 1424, 64), new Color(78, 62, 44), 1);
         d.Text("ORBITAL BAND", new Vector2(40, 98), new Color(78, 62, 44), true);
+        if (Zoom > 1.05f)
+        {
+            d.Text("Esc or World returns to the full board", new Vector2(1080, 100), new Color(78, 62, 44));
+        }
+    }
+
+    private static void DrawAtlas(DrawUtil d)
+    {
+        var tex = Atlas!.Texture;
+        var halfW = Width / (2f * Zoom);
+        var halfH = Height / (2f * Zoom);
+        var srcX = (Focus.X - halfW - Left) / Width * MapAtlas.TexW;
+        var srcY = (Focus.Y - halfH - Top) / Height * MapAtlas.TexH;
+        var srcW = Width / Zoom / Width * MapAtlas.TexW;
+        var srcH = Height / Zoom / Height * MapAtlas.TexH;
+        var src = new Rectangle(
+            (int)MathF.Floor(srcX),
+            (int)MathF.Floor(srcY),
+            Math.Max(1, (int)MathF.Ceiling(srcW)),
+            Math.Max(1, (int)MathF.Ceiling(srcH)));
+        src.X = Math.Clamp(src.X, 0, MapAtlas.TexW - 1);
+        src.Y = Math.Clamp(src.Y, 0, MapAtlas.TexH - 1);
+        src.Width = Math.Min(src.Width, MapAtlas.TexW - src.X);
+        src.Height = Math.Min(src.Height, MapAtlas.TexH - src.Y);
+        d.Batch.Draw(tex, MapBounds, src, Color.White);
     }
 
     public static Vector2[] Cell(RegionDef region)
     {
-        var c = Project(region);
+        var c = WorldPoint(region);
         var rx = region.Kind == RegionKind.Sea ? 34f : region.Kind == RegionKind.Orbit ? 46f : 20f;
         var ry = region.Kind == RegionKind.Sea ? 20f : region.Kind == RegionKind.Orbit ? 12f : 14f;
         var pts = new Vector2[8];

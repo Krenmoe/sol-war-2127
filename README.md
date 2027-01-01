@@ -33,7 +33,7 @@ dotnet run --project src/SolWar.Game/SolWar.Game.csproj
 
 ## Board
 
-The map is a printed tabletop board: bordered land territories, numbered sea zones, muted faction colors, and an orbital band around the edge for LEO, GEO, and lunar orbit. Territory names and income are printed on the spaces. Pieces are small miniatures sitting on the board, stacked by type with a count chip.
+The map is a high-resolution printed board built from Natural Earth country outlines. Land territories follow real coastlines, sea zones are numbered, and an orbital band sits above the board. Click a country, sea zone, or orbit to zoom in. The zoomed view has room for the pieces in that space. Esc, the World button, or the mouse wheel returns to the full board.
 
 ## Domains and movement
 

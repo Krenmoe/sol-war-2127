@@ -28,6 +28,6 @@ public static class CodexText
         ("Technology",
             string.Join("\n", Catalog.Techs.Values.Select(t => $"{t.Name} ({t.Cost}): {t.Codex}"))),
         ("The Board",
-            "The board is a printed world map: bordered land territories, numbered sea zones, and an orbital band around the edge for LEO, GEO, and lunar orbit. Territory names and income are printed on the board. Pieces sit on the spaces they occupy.")
+            "The board is a high-resolution world map with real coastlines, numbered sea zones, and an orbital band for LEO, GEO, and lunar orbit. Click a country or region to zoom in and see its pieces. Esc or World returns to the full board.")
     ];
 }
