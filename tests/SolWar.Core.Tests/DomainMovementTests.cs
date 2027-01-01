@@ -28,7 +28,7 @@ public class DomainMovementTests
     public void Air_can_cross_land_and_sea_but_not_orbit()
     {
         var engine = Ready();
-        var fighter = engine.State.Units.First(u => u.RegionId == "western_us" && u.Type == UnitTypeId.Fighter);
+        var fighter = engine.State.Units.First(u => u.RegionId == "washington" && u.Type == UnitTypeId.Fighter);
         Assert.True(engine.TryMove(fighter.Id, "north_pacific"));
         Assert.False(engine.TryMove(fighter.Id, "leo_pacific"));
     }
@@ -56,7 +56,7 @@ public class DomainMovementTests
         };
         engine.State.Units.Add(drone);
         Assert.True(engine.TryMove(drone.Id, "canada"));
-        Assert.False(engine.TryMove(drone.Id, "alaska"));
+        Assert.False(engine.TryMove(drone.Id, "mexico"));
     }
 
     [Fact]

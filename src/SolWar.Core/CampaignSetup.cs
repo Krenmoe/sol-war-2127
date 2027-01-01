@@ -55,14 +55,14 @@ public static class CampaignSetup
 
     public static readonly string[] MaritimeStartRegions =
     [
-        "alaska", "western_us", "washington", "canada", "united_kingdom", "western_europe",
+        "washington", "canada", "united_kingdom", "western_europe",
         "japan", "south_korea", "australia", "philippines", "taiwan", "scandinavia", "eastern_nato",
         "north_atlantic", "north_pacific", "leo_americas", "leo_atlantic", "leo_pacific", "geo_west"
     ];
 
     public static readonly string[] AxisStartRegions =
     [
-        "beijing", "china_interior", "south_china", "manchuria", "russia_west", "russia_east", "iran",
+        "beijing", "russia_west", "russia_east", "iran",
         "north_korea", "central_asia", "belarus", "north_sea", "leo_europe", "leo_asia", "geo_east"
     ];
 
@@ -151,7 +151,7 @@ public static class CampaignSetup
         }
 
         // US capital stays with the senior allied commander. China stays with the senior Axis commander.
-        foreach (var id in new[] { "washington", "western_us", "alaska", "canada", "united_kingdom", "western_europe", "scandinavia", "eastern_nato", "north_atlantic", "leo_americas", "leo_atlantic", "geo_west" })
+        foreach (var id in new[] { "washington", "canada", "united_kingdom", "western_europe", "scandinavia", "eastern_nato", "north_atlantic", "leo_americas", "leo_atlantic", "geo_west" })
         {
             Give(id, FactionId.Maritime, PlayerId.P0);
         }
@@ -171,7 +171,7 @@ public static class CampaignSetup
             return;
         }
 
-        foreach (var id in new[] { "beijing", "china_interior", "south_china", "manchuria", "north_korea", "north_sea", "leo_asia", "geo_east" })
+        foreach (var id in new[] { "beijing", "north_korea", "north_sea", "leo_asia", "geo_east" })
         {
             Give(id, FactionId.Axis, PlayerId.P1);
         }
@@ -184,12 +184,11 @@ public static class CampaignSetup
 
     private static void PlaceStartingUnits(GameState state)
     {
-        Place(state, "washington", UnitTypeId.Armor, 3);
+        Place(state, "washington", UnitTypeId.Armor, 5);
         Place(state, "washington", UnitTypeId.Infantry, 3);
         Place(state, "washington", UnitTypeId.SamBattery, 1);
         Place(state, "washington", UnitTypeId.CombatRobot, 1);
-        Place(state, "western_us", UnitTypeId.Armor, 2);
-        Place(state, "western_us", UnitTypeId.Fighter, 1);
+        Place(state, "washington", UnitTypeId.Fighter, 1);
         Place(state, "canada", UnitTypeId.Infantry, 2);
         Place(state, "united_kingdom", UnitTypeId.Armor, 2);
         Place(state, "western_europe", UnitTypeId.Armor, 2);
@@ -216,18 +215,15 @@ public static class CampaignSetup
         Place(state, "geo_west", UnitTypeId.OrbitalPlatform, 1);
         Place(state, "leo_pacific", UnitTypeId.Shuttle, 1);
 
-        Place(state, "beijing", UnitTypeId.Armor, 3);
+        Place(state, "beijing", UnitTypeId.Armor, 7);
         Place(state, "beijing", UnitTypeId.Infantry, 3);
         Place(state, "beijing", UnitTypeId.SamBattery, 1);
         Place(state, "beijing", UnitTypeId.CombatRobot, 1);
-        Place(state, "china_interior", UnitTypeId.Armor, 2);
-        Place(state, "china_interior", UnitTypeId.Artillery, 1);
-        Place(state, "south_china", UnitTypeId.Armor, 2);
-        Place(state, "south_china", UnitTypeId.Fighter, 1);
-        Place(state, "south_china", UnitTypeId.DroneSwarm, 1);
+        Place(state, "beijing", UnitTypeId.Artillery, 1);
+        Place(state, "beijing", UnitTypeId.Fighter, 1);
+        Place(state, "beijing", UnitTypeId.DroneSwarm, 1);
         Place(state, "belarus", UnitTypeId.Infantry, 2);
         Place(state, "beijing", UnitTypeId.Bomber, 1);
-        Place(state, "manchuria", UnitTypeId.Armor, 2);
         Place(state, "russia_west", UnitTypeId.Armor, 3);
         Place(state, "russia_west", UnitTypeId.Artillery, 1);
         Place(state, "russia_west", UnitTypeId.Fighter, 1);

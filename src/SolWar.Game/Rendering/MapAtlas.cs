@@ -374,12 +374,12 @@ public sealed class MapAtlas : IDisposable
 
         return adm switch
         {
-            "USA" => lat >= 51f && (lon <= -129f || lon >= 170f) ? "alaska" : lon < -100f ? "western_us" : "washington",
+            "USA" => "washington",
             "CAN" => "canada",
             "MEX" => "mexico",
             "RUS" => lon < 90f ? "russia_west" : "russia_east",
-            "CHN" => ChinaRegion(lat, lon),
-            "HKG" or "MAC" => "south_china",
+            "CHN" => "beijing",
+            "HKG" or "MAC" => "beijing",
             "TWN" => "taiwan",
             "PRK" => "north_korea",
             "KOR" => "south_korea",
@@ -393,21 +393,6 @@ public sealed class MapAtlas : IDisposable
             "GBR" or "IRL" or "IMN" or "JEY" or "GGY" => "united_kingdom",
             _ => NamedRegion(adm, lon)
         };
-    }
-
-    private static string ChinaRegion(float lat, float lon)
-    {
-        if (lat >= 41f && lon >= 118f)
-        {
-            return "manchuria";
-        }
-
-        if (lat >= 35.5f && lon >= 108f)
-        {
-            return "beijing";
-        }
-
-        return lat < 28.5f ? "south_china" : "china_interior";
     }
 
     private static string? NamedRegion(string adm, float lon)

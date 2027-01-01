@@ -44,7 +44,7 @@ The map is an original printed board: faction-colored territories, names and inc
 
 Click a stack to select it. Highlighted spaces are legal destinations. Drag the pieces, or click a highlighted space, and the pieces slide across the board.
 
-Capitals: **Washington** and **Beijing**.
+Capitals: the **United States** and **China**, each as one whole-country territory.
 
 ## Superweapon R&D
 

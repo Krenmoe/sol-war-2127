@@ -7,7 +7,10 @@ public class CatalogTests
     [Fact]
     public void Map_has_between_20_and_30_regions()
     {
-        Assert.InRange(Catalog.Regions.Count, 40, 50);
+        Assert.InRange(Catalog.Regions.Count, 35, 45);
+        Assert.Equal("United States", Catalog.RegionById["washington"].Name);
+        Assert.Equal("China", Catalog.RegionById["beijing"].Name);
+        Assert.DoesNotContain(Catalog.Regions, r => r.Id is "alaska" or "western_us" or "china_interior" or "south_china" or "manchuria");
         Assert.Equal(Catalog.Regions.Count, Catalog.Regions.Select(r => r.Id).Distinct().Count());
     }
 

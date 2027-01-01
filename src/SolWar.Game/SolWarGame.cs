@@ -881,16 +881,14 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
     private static string ShortBoardName(RegionDef def) => def.Id switch
     {
-        "western_us" => "Western US",
-        "washington" => "Eastern US",
+        "washington" => "United States",
+        "beijing" => "China",
         "united_kingdom" => "UK",
         "western_europe" => "W. Europe",
         "eastern_nato" => "E. NATO",
         "scandinavia" => "Scandinavia",
         "russia_west" => "W. Russia",
         "russia_east" => "E. Russia",
-        "china_interior" => "Interior China",
-        "south_china" => "S. China",
         "latin_america" => "Latin America",
         "southeast_asia" => "S.E. Asia",
         "central_asia" => "C. Asia",
