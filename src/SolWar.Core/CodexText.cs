@@ -7,7 +7,7 @@ public static class CodexText
         ("The War",
             "This is a fictional 2027 board game, not a forecast or a military manual. The Continental Axis is led by China, with Russia and Iran. The Maritime Alliance is led by the United States, with the United Kingdom, Japan, Australia, and South Korea. The rest of the board is split by geography and wartime alignment."),
         ("Commanders",
-            "Two capitals decide the war: Washington for the Maritime Alliance and Beijing for the Continental Axis. A match may have two, three, or four commanders. With three or four, each alliance splits its remaining starting territories. Each commander has a private treasury, technology, and pieces. Allies win or lose together."),
+            "Two capital countries decide the war: the United States for the Maritime Alliance and China for the Continental Axis. A match may have two, three, or four commanders. With three or four, each alliance splits its remaining starting territories. Each commander has a private treasury, technology, and pieces. Allies win or lose together."),
         ("Tutorial, Solo, and Online",
             "Tutorial walks one allied turn. Solo play sets AI difficulty from 1 Recruit to 10 Impossible. Online play is host-authoritative over TCP port 21270."),
         ("Victory",
@@ -28,6 +28,6 @@ public static class CodexText
         ("Technology",
             string.Join("\n", Catalog.Techs.Values.Select(t => $"{t.Name} ({t.Cost}): {t.Codex}"))),
         ("The Board",
-            "The board is a high-resolution world map with real coastlines, numbered sea zones, and an orbital band for LEO, GEO, and lunar orbit. Click a country or region to zoom in and see its pieces. Esc or World returns to the full board.")
+            "The board is an original printed world map: faction-colored territories, names and income on each space, numbered sea zones, capital stars, and an orbital band. Click a territory or sea zone to zoom in and see its pieces. Esc or World returns to the full board.")
     ];
 }

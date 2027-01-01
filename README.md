@@ -33,7 +33,7 @@ dotnet run --project src/SolWar.Game/SolWar.Game.csproj
 
 ## Board
 
-The map is a high-resolution printed board built from Natural Earth country outlines. Land territories follow real coastlines, sea zones are numbered, and an orbital band sits above the board. Click a country, sea zone, or orbit to zoom in. The zoomed view has room for the pieces in that space. Esc, the World button, or the mouse wheel returns to the full board.
+The map is an original printed board: faction-colored territories, names and income printed on each space, numbered sea zones, and capital stars. It uses Natural Earth coastlines. There is no third-party logo or title art. Click a territory, sea zone, or orbit to zoom in. Esc, the World button, or the mouse wheel returns to the full board.
 
 ## Domains and movement
 
@@ -44,7 +44,7 @@ The map is a high-resolution printed board built from Natural Earth country outl
 
 Click a stack to select it. Highlighted spaces are legal destinations. Drag the pieces, or click a highlighted space, and the pieces slide across the board.
 
-Capitals: **Washington** and **Beijing**.
+Capitals: the **United States** and **China**, each as one whole-country territory.
 
 ## Superweapon R&D
 

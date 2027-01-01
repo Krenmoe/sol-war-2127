@@ -76,7 +76,7 @@ public class PhaseAndVictoryTests
     {
         var engine = new GameEngine(new SeededRng(6));
         engine.NewCampaign(GameMode.Hotseat, 6);
-        foreach (var id in Catalog.KeyWorldIds.Take(Catalog.KeyWorldsToWin))
+        foreach (var id in Catalog.KeyWorldIds.Where(id => id != Catalog.AxisCapitalId).Take(Catalog.KeyWorldsToWin))
         {
             engine.State.Regions[id].Owner = FactionId.Maritime;
         }

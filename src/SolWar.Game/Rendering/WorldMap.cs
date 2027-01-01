@@ -104,8 +104,8 @@ public static class WorldMap
 
     public static void Draw(DrawUtil d)
     {
-        d.Fill(0, 78, 1480, 770, new Color(74, 56, 40));
-        d.Fill(18, 88, 1444, 742, new Color(206, 192, 162));
+        d.Fill(0, 78, 1480, 770, new Color(58, 48, 38));
+        d.Fill(18, 88, 1444, 742, new Color(214, 204, 180));
         DrawLinen(d);
         if (Atlas is not null)
         {
