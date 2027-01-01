@@ -825,53 +825,83 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             return;
         }
 
-        var owner = _engine.State.Regions[def.Id].Owner;
         var selected = _selectedRegion == def.Id;
         var contested = _engine.State.Regions[def.Id].Contested || _engine.State.ContestedRegionIds.Contains(def.Id);
-        if (def.Kind is RegionKind.Sea or RegionKind.Strait or RegionKind.Orbit)
+        if (def.Kind == RegionKind.Orbit)
         {
             var cell = WorldMap.Cell(def);
-            if (def.Kind != RegionKind.Orbit)
-            {
-                for (var i = 0; i < cell.Length; i++)
-                {
-                    cell[i] = WorldMap.ToScreen(cell[i]);
-                }
-            }
-
-            _draw.FillPoly(cell, def.Kind == RegionKind.Sea ? new Color(36, 64, 82, 150) : ShipArt.BoardWash(owner));
+            _draw.FillPoly(cell, ShipArt.BoardWash(_engine.State.Regions[def.Id].Owner));
             _draw.Poly(cell, selected ? new Color(48, 36, 24) : new Color(78, 62, 44), selected ? 2.2f : 1.3f);
         }
         else if (selected || contested)
         {
-            _draw.Circle(p, 16f * WorldMap.Zoom * 0.35f, contested ? new Color(120, 48, 36) : new Color(48, 36, 24), 24, 2f);
+            _draw.Circle(p, 14f * Math.Max(1f, WorldMap.Zoom * 0.4f), contested ? new Color(120, 48, 36) : new Color(236, 226, 200), 24, 2f);
         }
 
-        var showLabel = def.Kind != RegionKind.Land || WorldMap.Zoom > 2.2f || selected || def.Id is Catalog.MaritimeCapitalId or Catalog.AxisCapitalId;
-        if (!showLabel)
+        if (def.Kind == RegionKind.Orbit)
         {
+            var orbitLabel = $"{def.Name} {def.Income}";
+            var orbitSize = _draw.Measure(orbitLabel);
+            _draw.Text(orbitLabel, new Vector2(p.X - orbitSize.X / 2f, p.Y - 22), new Color(42, 32, 24));
             return;
         }
 
-        var label = def.Kind is RegionKind.Sea or RegionKind.Strait
-            ? $"SZ{WorldMap.SeaNumber(def.Id)} {def.Income}"
-            : def.Kind == RegionKind.Orbit
-                ? $"{def.Name} {def.Income}"
-                : $"{def.Name} {def.Income}";
-        var size = _draw.Measure(label);
-        var labelY = def.Kind == RegionKind.Orbit ? p.Y - 22 : WorldMap.Zoom > 1.4f ? p.Y - 52 : p.Y + 10;
-        _draw.Text(label, new Vector2(p.X - size.X / 2f, labelY), new Color(42, 32, 24));
+        var name = def.Kind is RegionKind.Sea or RegionKind.Strait
+            ? $"SZ {WorldMap.SeaNumber(def.Id)}"
+            : ShortBoardName(def);
+        var nameSize = _draw.Measure(name);
+        var nameY = WorldMap.Zoom > 1.4f ? p.Y - 46 : p.Y - 26;
+        var owner = _engine.State.Regions[def.Id].Owner;
+        var nameColor = def.Kind is RegionKind.Sea or RegionKind.Strait || owner != FactionId.Neutral
+            ? new Color(244, 238, 222)
+            : new Color(42, 32, 24);
+        var plate = owner != FactionId.Neutral || def.Kind is RegionKind.Sea or RegionKind.Strait
+            ? new Color(20, 28, 36, 150)
+            : new Color(236, 226, 200, 170);
+        _draw.Fill((int)(p.X - nameSize.X / 2f - 3), (int)nameY, (int)nameSize.X + 6, 16, plate);
+        _draw.Text(name, new Vector2(p.X - nameSize.X / 2f, nameY - 1), nameColor);
+
+        var income = def.Income.ToString();
+        var incomeSize = _draw.Measure(income, true);
+        var chip = new Vector2(p.X - 8, nameY + 16);
+        _draw.FillCircle(chip + new Vector2(8, 8), 9, new Color(232, 220, 190));
+        _draw.Circle(chip + new Vector2(8, 8), 9, new Color(62, 50, 38), 16, 1.2f);
+        _draw.Text(income, chip + new Vector2(8 - incomeSize.X / 2f, 0), new Color(42, 32, 24), true);
 
         if (def.Id is Catalog.MaritimeCapitalId or Catalog.AxisCapitalId)
         {
-            DrawCapitalMark(p + new Vector2(-16, -16));
+            DrawCapitalMark(p + new Vector2(16, -8));
         }
 
         if (def.IsFactory)
         {
-            DrawFactoryMark(p + new Vector2(12, -16));
+            DrawFactoryMark(p + new Vector2(-22, -8));
         }
     }
+
+    private static string ShortBoardName(RegionDef def) => def.Id switch
+    {
+        "western_us" => "Western US",
+        "washington" => "Eastern US",
+        "united_kingdom" => "UK",
+        "western_europe" => "W. Europe",
+        "eastern_nato" => "E. NATO",
+        "scandinavia" => "Scandinavia",
+        "russia_west" => "W. Russia",
+        "russia_east" => "E. Russia",
+        "china_interior" => "Interior China",
+        "south_china" => "S. China",
+        "latin_america" => "Latin America",
+        "southeast_asia" => "S.E. Asia",
+        "central_asia" => "C. Asia",
+        "middle_east" => "Middle East",
+        "west_africa" => "W. Africa",
+        "east_africa" => "E. Africa",
+        "north_korea" => "N. Korea",
+        "south_korea" => "S. Korea",
+        "philippines" => "Philippines",
+        _ => def.Name
+    };
 
     private void DrawBoardPieces()
     {
@@ -888,10 +918,10 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             var list = group.OrderBy(u => u.Id).ToList();
             if (!zoomed)
             {
-                ShipArt.DrawUnit(_draw, list[0].Type, origin + new Vector2(-8, -4), 0.9f, ShipArt.FactionColor(list[0].Owner), 0, _time, false);
+                ShipArt.DrawUnit(_draw, list[0].Type, origin + new Vector2(-8, 16), 0.9f, ShipArt.FactionColor(list[0].Owner), 0, _time, false);
                 if (list.Count > 1)
                 {
-                    DrawCountChip(origin + new Vector2(8, -16), list.Count);
+                    DrawCountChip(origin + new Vector2(8, 8), list.Count);
                 }
 
                 continue;
@@ -1479,25 +1509,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             return null;
         }
 
-        var land = WorldMap.Atlas?.RegionAtWorld(WorldMap.ToWorld(screen));
-        if (land is not null)
-        {
-            return land;
-        }
-
-        string? bestSea = null;
-        var bestSeaD = 42f * Math.Max(1f, WorldMap.Zoom * 0.5f);
-        foreach (var r in Catalog.Regions.Where(r => r.Kind is RegionKind.Sea or RegionKind.Strait))
-        {
-            var d = Vector2.Distance(RegionScreen(r.Id), screen);
-            if (d < bestSeaD)
-            {
-                bestSeaD = d;
-                bestSea = r.Id;
-            }
-        }
-
-        return bestSea;
+        return WorldMap.Atlas?.RegionAtWorld(WorldMap.ToWorld(screen));
     }
 
     private void Toast(string text)

@@ -55,8 +55,11 @@ public sealed class MapAtlas : IDisposable
                 continue;
             }
 
-            var owner = state.Regions[Catalog.Regions[idx].Id].Owner;
-            pixels[i] = Tint(pixels[i], owner);
+            var def = Catalog.Regions[idx];
+            var owner = state.Regions[def.Id].Owner;
+            pixels[i] = def.Kind is RegionKind.Sea or RegionKind.Strait
+                ? SeaTint(pixels[i], owner)
+                : Tint(pixels[i], owner, idx);
         }
 
         _texture ??= new Texture2D(gd, TexW, TexH);
@@ -110,8 +113,81 @@ public sealed class MapAtlas : IDisposable
             }
         }
 
+        PaintSeaZones(region, terrain, indexOf);
         DrawBorders(region, terrain);
         return new MapAtlas(region, terrain);
+    }
+
+    private static void PaintSeaZones(short[] region, Color[] terrain, Dictionary<string, int> indexOf)
+    {
+        var seas = Catalog.Regions
+            .Where(r => r.Kind is RegionKind.Sea or RegionKind.Strait)
+            .Select(r => (r.Id, Index: indexOf[r.Id], r.Lat, r.Lon))
+            .ToArray();
+
+        for (var y = 0; y < TexH; y++)
+        {
+            var lat = 90f - (y + 0.5f) / TexH * 180f;
+            for (var x = 0; x < TexW; x++)
+            {
+                var i = y * TexW + x;
+                if (region[i] != -1)
+                {
+                    continue;
+                }
+
+                var lon = (x + 0.5f) / TexW * 360f - 180f;
+                var id = SeaFor(lat, lon, seas);
+                var idx = indexOf[id];
+                region[i] = (short)idx;
+                terrain[i] = SeaColor(idx, lat);
+            }
+        }
+    }
+
+    private static string SeaFor(float lat, float lon, (string Id, int Index, float Lat, float Lon)[] seas)
+    {
+        if (lat is >= 50f and <= 62f && lon is >= -5f and <= 13f)
+        {
+            return "north_sea";
+        }
+
+        if (lat is >= 30f and <= 46f && lon is >= -6f and <= 36f)
+        {
+            return "mediterranean";
+        }
+
+        var best = seas[0].Id;
+        var bestD = float.MaxValue;
+        foreach (var sea in seas)
+        {
+            if (sea.Id is "north_sea" or "mediterranean")
+            {
+                continue;
+            }
+
+            var dLon = MathF.Abs(lon - sea.Lon);
+            dLon = MathF.Min(dLon, 360f - dLon);
+            var dLat = lat - sea.Lat;
+            var d = dLat * dLat + dLon * dLon;
+            if (d < bestD)
+            {
+                bestD = d;
+                best = sea.Id;
+            }
+        }
+
+        return best;
+    }
+
+    private static Color SeaColor(int idx, float lat)
+    {
+        var shade = 0.94f + 0.06f * MathF.Cos(lat * 0.03f);
+        var lift = (idx * 5) % 12;
+        return new Color(
+            (int)((38 + lift) * shade),
+            (int)((86 + lift) * shade),
+            (int)((112 + lift / 2) * shade));
     }
 
     private static void FillPolygon(List<Vector2[]> rings, string adm, short[] region, Color[] terrain, Dictionary<string, int> indexOf)
@@ -220,12 +296,33 @@ public sealed class MapAtlas : IDisposable
             Math.Clamp((int)(baseC - 28 + n * 0.3f), 108, 160));
     }
 
-    private static Color Tint(Color land, FactionId owner) => owner switch
+    private static Color Tint(Color land, FactionId owner, int idx) => owner switch
     {
-        FactionId.Maritime => new Color((land.R + 70) / 2, (land.G + 110) / 2, (land.B + 96) / 2),
-        FactionId.Axis => new Color((land.R + 150) / 2, (land.G + 78) / 2, (land.B + 64) / 2),
-        _ => land
+        FactionId.Maritime => new Color(62, 98, 128),
+        FactionId.Axis => new Color(148, 62, 52),
+        _ => NeutralColor(idx)
     };
+
+    private static Color SeaTint(Color sea, FactionId owner) => owner switch
+    {
+        FactionId.Maritime => new Color((sea.R + 40) / 2, (sea.G + 78) / 2, (sea.B + 110) / 2),
+        FactionId.Axis => new Color((sea.R + 110) / 2, (sea.G + 52) / 2, (sea.B + 48) / 2),
+        _ => sea
+    };
+
+    private static Color NeutralColor(int idx)
+    {
+        Color[] palette =
+        [
+            new(176, 154, 104),
+            new(150, 142, 96),
+            new(164, 132, 88),
+            new(138, 146, 112),
+            new(170, 148, 120),
+            new(146, 128, 108)
+        ];
+        return palette[Math.Abs(idx) % palette.Length];
+    }
 
     private static IEnumerable<List<Vector2[]>> Polygons(JsonElement geometry)
     {
