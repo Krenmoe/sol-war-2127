@@ -57,7 +57,7 @@ public class MultiplayerAndTutorialTests
         engine.EndPhase();
         var allyShip = engine.State.Units.First(u => u.Controller == PlayerId.P2 && u.Type == UnitTypeId.Destroyer);
         Assert.False(engine.TryMove(allyShip.Id, "india"));
-        var own = engine.State.Units.First(u => u.Controller == PlayerId.P0 && u.RegionId == "washington" && u.Type == UnitTypeId.Destroyer);
+        var own = engine.State.Units.First(u => u.Controller == PlayerId.P0 && u.RegionId == "washington" && u.Type == UnitTypeId.Infantry);
         Assert.True(engine.TryMove(own.Id, "canada"));
     }
 

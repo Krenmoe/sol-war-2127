@@ -74,7 +74,7 @@ public class CombatTests
         state.Phase = TurnPhase.Combat;
         state.ActiveFaction = FactionId.Maritime;
         state.Regions["south_korea"].Owner = FactionId.Axis;
-        state.Units.Add(new UnitInstance { Type = UnitTypeId.SpecialForces, Owner = FactionId.Maritime, Controller = PlayerId.P0, RegionId = "south_korea" });
+        state.Units.Add(new UnitInstance { Type = UnitTypeId.CombatRobot, Owner = FactionId.Maritime, Controller = PlayerId.P0, RegionId = "south_korea" });
         state.Units.Add(new UnitInstance { Type = UnitTypeId.Bomber, Owner = FactionId.Axis, Controller = PlayerId.P1, RegionId = "south_korea" });
         var engine = new GameEngine(state, new ScriptedRng(1));
         engine.BeginCombat("south_korea");

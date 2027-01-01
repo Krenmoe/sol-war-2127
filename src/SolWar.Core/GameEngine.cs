@@ -123,6 +123,32 @@ public sealed class GameEngine
         return Math.Max(0, def.Income - deployed);
     }
 
+    public string? DeployFactoryFor(string regionId, UnitTypeId type)
+    {
+        if (!Catalog.RegionById.TryGetValue(regionId, out var dest) || !Catalog.CanOccupy(type, dest.Kind))
+        {
+            return null;
+        }
+
+        var domain = Catalog.Units[type].Domain;
+        if (domain is UnitDomain.Ground or UnitDomain.Air)
+        {
+            return dest.IsFactory && State.Regions[regionId].Controller == State.ActivePlayer ? regionId : null;
+        }
+
+        foreach (var adj in dest.Adjacent)
+        {
+            if (Catalog.RegionById[adj].IsFactory && State.Regions[adj].Controller == State.ActivePlayer &&
+                FactoryCapacityRemaining(adj) > 0)
+            {
+                return adj;
+            }
+        }
+
+        return dest.Adjacent.FirstOrDefault(adj =>
+            Catalog.RegionById[adj].IsFactory && State.Regions[adj].Controller == State.ActivePlayer);
+    }
+
     public bool TryDeploy(string regionId, UnitTypeId type, int count = 1)
     {
         if (State.Phase != TurnPhase.DeployMove || count <= 0)
@@ -141,9 +167,10 @@ public sealed class GameEngine
             return Fail("That unit cannot deploy to this region.");
         }
 
-        if (FactoryCapacityRemaining(regionId) < count)
+        var factoryId = DeployFactoryFor(regionId, type);
+        if (factoryId is null || FactoryCapacityRemaining(factoryId) < count)
         {
-            return Fail("Factory capacity exhausted or you do not control this factory.");
+            return Fail("Factory capacity exhausted or you do not control a factory that can place this piece.");
         }
 
         Active.PendingDeploy[type] = pending - count;
@@ -165,7 +192,7 @@ public sealed class GameEngine
             });
         }
 
-        State.DeployedThisTurn[regionId] = State.DeployedThisTurn.GetValueOrDefault(regionId) + count;
+        State.DeployedThisTurn[factoryId] = State.DeployedThisTurn.GetValueOrDefault(factoryId) + count;
         State.StatusMessage = $"Deployed {count} {Catalog.Units[type].Name} to {region.Name}.";
         if (type == UnitTypeId.Armor && regionId == "washington")
         {
@@ -421,10 +448,11 @@ public sealed class GameEngine
         State.ContestedRegionIds.Clear();
         foreach (var region in State.Regions.Values)
         {
-            var owners = State.Units.Where(u => u.RegionId == region.Id).Select(u => u.Owner).Distinct().ToList();
+            var present = CombatResolver.Participants(State, region.Id);
+            var owners = present.Select(u => u.Owner).Distinct().ToList();
             var fight = owners.Contains(State.ActiveFaction) && owners.Any(o => o != State.ActiveFaction);
             var invade = State.Units.Any(u => u.RegionId == region.Id && u.Owner == State.ActiveFaction) &&
-                         region.Owner != State.ActiveFaction;
+                         (region.Owner != State.ActiveFaction || present.Any(u => u.Owner != State.ActiveFaction));
             region.Contested = fight || (invade && State.Phase is TurnPhase.Combat or TurnPhase.DeployMove);
             if (State.Phase == TurnPhase.Combat && (fight || NeedsOccupation(region.Id)))
             {
@@ -437,7 +465,7 @@ public sealed class GameEngine
     {
         var region = State.Regions[regionId];
         var mine = State.Units.Any(u => u.RegionId == regionId && u.Owner == State.ActiveFaction);
-        var theirs = State.Units.Any(u => u.RegionId == regionId && u.Owner != State.ActiveFaction);
+        var theirs = CombatResolver.Participants(State, regionId).Any(u => u.Owner != State.ActiveFaction);
         return mine && !theirs && region.Owner != State.ActiveFaction;
     }
 
@@ -453,8 +481,9 @@ public sealed class GameEngine
     {
         var region = State.Regions[regionId];
         var mine = State.Units.Any(u => u.RegionId == regionId && u.Owner == State.ActiveFaction);
-        var theirs = State.Units.Any(u => u.RegionId == regionId && u.Owner != State.ActiveFaction);
-        if (mine && !theirs)
+        var physicalTheirs = State.Units.Where(u => u.RegionId == regionId && u.Owner != State.ActiveFaction).ToList();
+        var supported = CombatResolver.Participants(State, regionId).Any(u => u.Owner != State.ActiveFaction);
+        if (mine && !supported)
         {
             region.Owner = State.ActiveFaction;
             var occupier = State.Units.FirstOrDefault(u => u.RegionId == regionId && u.Controller == State.ActivePlayer)
@@ -462,9 +491,9 @@ public sealed class GameEngine
             region.Controller = occupier.Controller;
             region.Contested = false;
         }
-        else if (!mine && theirs)
+        else if (!mine && physicalTheirs.Count > 0)
         {
-            var holder = State.Units.First(u => u.RegionId == regionId);
+            var holder = physicalTheirs[0];
             region.Owner = holder.Owner;
             region.Controller = holder.Controller;
             region.Contested = false;

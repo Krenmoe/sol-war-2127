@@ -16,16 +16,18 @@ public static class CodexText
             "Each commander acts in four phases. Research/Build: spend credits on technology and queue pieces. Deploy and Move: place queued pieces on factories you control, then move. Combat: resolve every contested territory. Income: collect credits from territories you control."),
         ("Credits and Factories",
             "Territories pay 1 to 8 credits. Factories can deploy newly built pieces, up to the territory income each turn."),
+        ("Domains",
+            "Every piece belongs to one domain. Ground: infantry, armor, artillery, combat robots, and SAM batteries. Air: fighters, bombers, and drone swarms. Sea: destroyers, carriers, submarines, and battleships. Space: satellites, orbital weapons platforms, space fighters, and shuttles."),
         ("Movement",
-            "Pieces spend 1 move to enter an adjacent territory. Ground pieces cannot enter sea zones. Naval and air pieces can. SAM batteries never move. Aerial Refueling gives naval and air pieces +1 move."),
+            "Pieces spend 1 move to enter an adjacent space. Ground pieces move only on land. Sea pieces move only in sea zones. Air pieces can cross land and sea, limited by their move. Space pieces move only in the orbital band. SAM batteries never move. Aerial Refueling gives sea, air, and space pieces +1 move. Sea and space pieces are placed from a factory you control into an adjacent sea or orbit zone."),
         ("Combat",
-            "Combat is fought in simultaneous rounds. Each firing piece rolls a d6 and hits if the roll is equal to or less than its attack or defense. Special Forces suppress enemy pieces before dice are rolled. SAM batteries cancel incoming hits. The attacker may retreat after a round."),
+            "Combat is fought in simultaneous rounds. Each firing piece rolls a d6 and hits if the roll is equal to or less than its attack or defense. Combat robots suppress enemy pieces before dice are rolled. SAM batteries cancel incoming hits. Space pieces in an orbital zone adjacent to the battle can strike or support without leaving orbit. The attacker may retreat after a round."),
         ("Units",
             string.Join("\n", Catalog.Units.Values.Select(u =>
                 $"{u.Name}: cost {u.Cost}, attack {u.Attack}, defense {u.Defense}, move {u.Move}. {u.Codex}"))),
         ("Technology",
             string.Join("\n", Catalog.Techs.Values.Select(t => $"{t.Name} ({t.Cost}): {t.Codex}"))),
         ("The Board",
-            "Thirty-two territories form a world board: land, straits, and sea zones. Lines are legal moves. Piece counts sit on every territory so the whole war is visible, as on a board game.")
+            "The board is a printed world map: bordered land territories, numbered sea zones, and an orbital band around the edge for LEO, GEO, and lunar orbit. Territory names and income are printed on the board. Pieces sit on the spaces they occupy.")
     ];
 }

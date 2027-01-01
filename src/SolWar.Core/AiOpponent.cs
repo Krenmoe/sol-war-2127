@@ -104,14 +104,19 @@ public sealed class AiOpponent
             return active.Credits >= 8 && _engine.Rng.Next(2) == 0 ? UnitTypeId.Destroyer : UnitTypeId.Armor;
         }
 
+        if (active.Credits >= 12 && Count(UnitTypeId.OrbitalPlatform) < 1 && _engine.State.AiDifficulty >= 6)
+        {
+            return UnitTypeId.OrbitalPlatform;
+        }
+
         if (active.Credits >= 16 && Count(UnitTypeId.Bomber) < 2)
         {
             return UnitTypeId.Bomber;
         }
 
-        if (active.Credits >= 10 && Count(UnitTypeId.AirWing) < 3)
+        if (active.Credits >= 10 && Count(UnitTypeId.Fighter) < 3)
         {
-            return UnitTypeId.AirWing;
+            return UnitTypeId.Fighter;
         }
 
         if (active.Credits >= 8)
@@ -126,7 +131,7 @@ public sealed class AiOpponent
 
         if (active.Credits >= 5)
         {
-            return UnitTypeId.SpecialForces;
+            return UnitTypeId.CombatRobot;
         }
 
         if (active.Credits >= 4)
@@ -149,10 +154,10 @@ public sealed class AiOpponent
             var left = count;
             foreach (var factory in factories)
             {
-                while (left > 0 && _engine.FactoryCapacityRemaining(factory.Id) > 0 &&
-                       Catalog.CanOccupy(type, factory.Kind))
+                while (left > 0 && _engine.FactoryCapacityRemaining(factory.Id) > 0)
                 {
-                    if (!_engine.TryDeploy(factory.Id, type))
+                    var dest = DeploySpot(factory, type);
+                    if (dest is null || !_engine.TryDeploy(dest, type))
                     {
                         break;
                     }
@@ -192,6 +197,16 @@ public sealed class AiOpponent
                 }
             }
         }
+    }
+
+    private string? DeploySpot(RegionDef factory, UnitTypeId type)
+    {
+        if (Catalog.CanOccupy(type, factory.Kind))
+        {
+            return factory.Id;
+        }
+
+        return factory.Adjacent.FirstOrDefault(id => Catalog.CanOccupy(type, Catalog.RegionById[id].Kind));
     }
 
     private string? ChooseDestination(UnitInstance unit)

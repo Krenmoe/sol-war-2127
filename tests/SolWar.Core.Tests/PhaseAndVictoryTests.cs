@@ -21,14 +21,14 @@ public class PhaseAndVictoryTests
     {
         var engine = new GameEngine(new SeededRng(2));
         engine.NewCampaign(GameMode.Hotseat, 2);
-        var unit = engine.State.Units.First(u => u.Owner == FactionId.Maritime && u.RegionId == "washington" && u.Type == UnitTypeId.Destroyer);
-        Assert.False(engine.TryMove(unit.Id, "canada"));
+        var unit = engine.State.Units.First(u => u.Owner == FactionId.Maritime && u.RegionId == "north_atlantic" && u.Type == UnitTypeId.Destroyer);
+        Assert.False(engine.TryMove(unit.Id, "washington"));
         Assert.True(engine.TryQueueBuild(UnitTypeId.Infantry));
         engine.EndPhase();
         Assert.Equal(TurnPhase.DeployMove, engine.State.Phase);
         Assert.False(engine.TryQueueBuild(UnitTypeId.Armor));
         Assert.True(engine.TryDeploy("washington", UnitTypeId.Infantry));
-        Assert.True(engine.TryMove(unit.Id, "canada"));
+        Assert.True(engine.TryMove(unit.Id, "mediterranean"));
     }
 
     [Fact]
@@ -76,7 +76,7 @@ public class PhaseAndVictoryTests
     {
         var engine = new GameEngine(new SeededRng(6));
         engine.NewCampaign(GameMode.Hotseat, 6);
-        foreach (var id in Catalog.KeyWorldIds.Take(6))
+        foreach (var id in Catalog.KeyWorldIds.Take(Catalog.KeyWorldsToWin))
         {
             engine.State.Regions[id].Owner = FactionId.Maritime;
         }

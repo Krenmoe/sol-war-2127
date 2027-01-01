@@ -36,8 +36,9 @@ public enum TurnPhase
 public enum UnitDomain
 {
     Ground = 0,
-    Naval = 1,
-    Air = 2
+    Sea = 1,
+    Air = 2,
+    Space = 3
 }
 
 public enum UnitTypeId
@@ -45,13 +46,19 @@ public enum UnitTypeId
     Infantry = 0,
     Armor = 1,
     Artillery = 2,
-    SpecialForces = 3,
+    CombatRobot = 3,
     Destroyer = 4,
     Submarine = 5,
     Carrier = 6,
     Bomber = 7,
-    AirWing = 8,
-    SamBattery = 9
+    Fighter = 8,
+    SamBattery = 9,
+    DroneSwarm = 10,
+    Battleship = 11,
+    Satellite = 12,
+    OrbitalPlatform = 13,
+    SpaceFighter = 14,
+    Shuttle = 15
 }
 
 public enum TechId
@@ -73,5 +80,6 @@ public enum RegionKind
 {
     Land = 0,
     Strait = 1,
-    Sea = 2
+    Sea = 2,
+    Orbit = 3
 }

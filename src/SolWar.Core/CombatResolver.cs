@@ -4,7 +4,7 @@ public static class CombatResolver
 {
     public static BattleState Start(GameState state, string regionId)
     {
-        var units = state.Units.Where(u => u.RegionId == regionId).ToList();
+        var units = Participants(state, regionId);
         var attacker = state.ActiveFaction;
         var defenderUnits = units.Where(u => u.Owner != attacker).ToList();
         var defender = defenderUnits.Count == 0
@@ -43,7 +43,7 @@ public static class CombatResolver
 
         battle.Round++;
         battle.LastShots.Clear();
-        foreach (var unit in state.Units.Where(u => u.RegionId == battle.RegionId))
+        foreach (var unit in Participants(state, battle.RegionId))
         {
             unit.DisabledThisRound = false;
             if (battle.Round == 1)
@@ -91,7 +91,7 @@ public static class CombatResolver
             return false;
         }
 
-        var unit = state.Units.FirstOrDefault(u => u.Id == unitId && u.RegionId == battle.RegionId);
+        var unit = Participants(state, battle.RegionId).FirstOrDefault(u => u.Id == unitId);
         if (unit is null)
         {
             return false;
@@ -152,7 +152,10 @@ public static class CombatResolver
                 continue;
             }
 
-            AssignCasualty(state, pick.Id);
+            if (!AssignCasualty(state, pick.Id))
+            {
+                break;
+            }
         }
     }
 
@@ -293,7 +296,7 @@ public static class CombatResolver
             // Neutral militia is not used; nothing to disable.
         }
 
-        var lances = Living(state, battle.RegionId, source).Where(u => u.Type == UnitTypeId.SpecialForces).ToList();
+        var lances = Living(state, battle.RegionId, source).Where(u => u.Type == UnitTypeId.CombatRobot).ToList();
         var budget = lances.Sum(l => TechOf(state, l).Researched.Contains(TechId.ElectronicWarfare) ? 2 : 1);
         if (budget <= 0)
         {
@@ -331,7 +334,7 @@ public static class CombatResolver
             battle.Log.Add(new CombatLogEntry
             {
                 Round = battle.Round,
-                Text = $"{Catalog.Units[unit.Type].Name} was suppressed by Special Forces."
+                Text = $"{Catalog.Units[unit.Type].Name} was suppressed by a combat robot."
             });
         }
     }
@@ -435,8 +438,11 @@ public static class CombatResolver
         return 2;
     }
 
+    public static List<UnitInstance> Participants(GameState state, string regionId) =>
+        state.Units.Where(u => u.RegionId == regionId || Catalog.IsOrbitalSupport(u, regionId)).ToList();
+
     private static List<UnitInstance> Living(GameState state, string regionId, FactionId owner) =>
-        state.Units.Where(u => u.RegionId == regionId && u.Owner == owner).ToList();
+        Participants(state, regionId).Where(u => u.Owner == owner).ToList();
 
     private static string? ChooseRetreat(GameState state, BattleState battle)
     {

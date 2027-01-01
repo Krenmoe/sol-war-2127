@@ -1,2 +1,16 @@
-﻿using var game = new SolWar.Game.SolWarGame();
+﻿string? capture = null;
+var battle = false;
+for (var i = 0; i < args.Length; i++)
+{
+    if (args[i] == "--capture" && i + 1 < args.Length)
+    {
+        capture = args[++i];
+    }
+    else if (args[i] == "--battle")
+    {
+        battle = true;
+    }
+}
+
+using var game = new SolWar.Game.SolWarGame(capture, battle);
 game.Run();
