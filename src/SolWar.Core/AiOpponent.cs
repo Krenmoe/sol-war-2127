@@ -22,7 +22,15 @@ public sealed class AiOpponent
             return;
         }
 
-        ResearchAndBuild();
+        var difficulty = Math.Clamp(_engine.State.AiDifficulty, 1, 10);
+        if (difficulty <= 2 && _engine.Rng.Next(3) == 0)
+        {
+            _engine.TryQueueBuild(UnitTypeId.Infantry);
+        }
+        else
+        {
+            ResearchAndBuild();
+        }
         _engine.EndPhase();
         DeployAndMove();
         _engine.EndPhase();
@@ -52,12 +60,12 @@ public sealed class AiOpponent
     {
         TechId[] order =
         [
-            TechId.AutonomyMesh,
-            TechId.FusionTorches,
-            TechId.AegisFields,
-            TechId.AntimatterTips,
-            TechId.GhostProtocols,
-            TechId.HardenedCores
+            TechId.CombinedArms,
+            TechId.AerialRefueling,
+            TechId.ReactiveArmor,
+            TechId.PrecisionMunitions,
+            TechId.ElectronicWarfare,
+            TechId.HardenedCommand
         ];
 
         foreach (var tech in order)
@@ -68,10 +76,23 @@ public sealed class AiOpponent
             }
 
             var cost = Catalog.Techs[tech].Cost;
-            if (active.Credits >= cost + 10)
+            var reserve = _engine.State.AiDifficulty >= 8 ? 4 : 10;
+            if (active.Credits >= cost + reserve)
             {
                 _engine.TryResearch(tech);
                 return;
+            }
+
+            if (_engine.State.AiDifficulty >= 7)
+            {
+                foreach (var super in Catalog.Superweapons.Values)
+                {
+                    if (!active.Researched.Contains(super.Id) && active.Credits >= super.Cost + 6)
+                    {
+                        _engine.TryResearch(super.Id);
+                        return;
+                    }
+                }
             }
         }
     }
@@ -80,40 +101,40 @@ public sealed class AiOpponent
     {
         if (threatenedCapital && active.Credits >= 4)
         {
-            return active.Credits >= 8 && _engine.Rng.Next(2) == 0 ? UnitTypeId.RailFrigate : UnitTypeId.IronLegion;
+            return active.Credits >= 8 && _engine.Rng.Next(2) == 0 ? UnitTypeId.Destroyer : UnitTypeId.Armor;
         }
 
-        if (active.Credits >= 16 && Count(UnitTypeId.AegisDreadnought) < 2)
+        if (active.Credits >= 16 && Count(UnitTypeId.Bomber) < 2)
         {
-            return UnitTypeId.AegisDreadnought;
+            return UnitTypeId.Bomber;
         }
 
-        if (active.Credits >= 10 && Count(UnitTypeId.HeliosLance) < 3)
+        if (active.Credits >= 10 && Count(UnitTypeId.AirWing) < 3)
         {
-            return UnitTypeId.HeliosLance;
+            return UnitTypeId.AirWing;
         }
 
         if (active.Credits >= 8)
         {
-            return _engine.Rng.Next(3) == 0 ? UnitTypeId.GhostCorvette : UnitTypeId.RailFrigate;
+            return _engine.Rng.Next(3) == 0 ? UnitTypeId.Submarine : UnitTypeId.Destroyer;
         }
 
         if (active.Credits >= 6)
         {
-            return UnitTypeId.SiegeWalker;
+            return UnitTypeId.Artillery;
         }
 
         if (active.Credits >= 5)
         {
-            return UnitTypeId.CipherLance;
+            return UnitTypeId.SpecialForces;
         }
 
         if (active.Credits >= 4)
         {
-            return UnitTypeId.IronLegion;
+            return UnitTypeId.Armor;
         }
 
-        return active.Credits >= 3 ? UnitTypeId.NeedleSwarm : null;
+        return active.Credits >= 3 ? UnitTypeId.Infantry : null;
     }
 
     private void DeployAndMove()
@@ -178,7 +199,7 @@ public sealed class AiOpponent
         var me = _engine.State.ActiveFaction;
         var here = unit.RegionId;
         var capital = Catalog.CapitalOf(me);
-        if (here == capital && CapitalThreatened() && Catalog.Units[unit.Type].Domain != UnitDomain.Orbital)
+        if (here == capital && CapitalThreatened() && Catalog.Units[unit.Type].Move > 0)
         {
             return capital;
         }

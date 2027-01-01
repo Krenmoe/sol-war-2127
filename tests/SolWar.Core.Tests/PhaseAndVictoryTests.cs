@@ -10,10 +10,10 @@ public class PhaseAndVictoryTests
         var engine = new GameEngine(new SeededRng(1));
         engine.NewCampaign(GameMode.SinglePlayer, 42);
         Assert.Equal(TurnPhase.ResearchBuild, engine.State.Phase);
-        Assert.Equal(FactionId.Concord, engine.State.ActiveFaction);
+        Assert.Equal(FactionId.Maritime, engine.State.ActiveFaction);
         Assert.Equal(Catalog.StartingCredits, engine.Active.Credits);
-        Assert.Equal(FactionId.Concord, engine.State.Regions["earth"].Owner);
-        Assert.Equal(FactionId.Combine, engine.State.Regions["titan"].Owner);
+        Assert.Equal(FactionId.Maritime, engine.State.Regions["washington"].Owner);
+        Assert.Equal(FactionId.Axis, engine.State.Regions["beijing"].Owner);
     }
 
     [Fact]
@@ -21,14 +21,14 @@ public class PhaseAndVictoryTests
     {
         var engine = new GameEngine(new SeededRng(2));
         engine.NewCampaign(GameMode.Hotseat, 2);
-        var unit = engine.State.Units.First(u => u.Owner == FactionId.Concord && u.RegionId == "earth" && u.Type == UnitTypeId.RailFrigate);
-        Assert.False(engine.TryMove(unit.Id, "luna"));
-        Assert.True(engine.TryQueueBuild(UnitTypeId.NeedleSwarm));
+        var unit = engine.State.Units.First(u => u.Owner == FactionId.Maritime && u.RegionId == "washington" && u.Type == UnitTypeId.Destroyer);
+        Assert.False(engine.TryMove(unit.Id, "canada"));
+        Assert.True(engine.TryQueueBuild(UnitTypeId.Infantry));
         engine.EndPhase();
         Assert.Equal(TurnPhase.DeployMove, engine.State.Phase);
-        Assert.False(engine.TryQueueBuild(UnitTypeId.IronLegion));
-        Assert.True(engine.TryDeploy("earth", UnitTypeId.NeedleSwarm));
-        Assert.True(engine.TryMove(unit.Id, "luna"));
+        Assert.False(engine.TryQueueBuild(UnitTypeId.Armor));
+        Assert.True(engine.TryDeploy("washington", UnitTypeId.Infantry));
+        Assert.True(engine.TryMove(unit.Id, "canada"));
     }
 
     [Fact]
@@ -43,7 +43,7 @@ public class PhaseAndVictoryTests
         Assert.Equal(TurnPhase.Income, engine.State.Phase);
         var before = engine.Active.Credits;
         engine.EndPhase();
-        Assert.Equal(FactionId.Combine, engine.State.ActiveFaction);
+        Assert.Equal(FactionId.Axis, engine.State.ActiveFaction);
         Assert.Equal(TurnPhase.ResearchBuild, engine.State.Phase);
         Assert.True(engine.State.Players[0].Credits > before);
     }
@@ -54,9 +54,9 @@ public class PhaseAndVictoryTests
         var engine = new GameEngine(new SeededRng(4));
         engine.NewCampaign(GameMode.Hotseat, 4);
         var credits = engine.Active.Credits;
-        Assert.True(engine.TryQueueBuild(UnitTypeId.AegisDreadnought));
-        Assert.Equal(credits - 16, engine.Active.Credits);
-        Assert.False(engine.TryQueueBuild(UnitTypeId.AegisDreadnought));
+        Assert.True(engine.TryQueueBuild(UnitTypeId.Bomber));
+        Assert.Equal(credits - 14, engine.Active.Credits);
+        Assert.False(engine.TryQueueBuild(UnitTypeId.Bomber));
     }
 
     [Fact]
@@ -64,10 +64,10 @@ public class PhaseAndVictoryTests
     {
         var engine = new GameEngine(new SeededRng(5));
         engine.NewCampaign(GameMode.Hotseat, 5);
-        engine.State.Regions["titan"].Owner = FactionId.Concord;
+        engine.State.Regions["beijing"].Owner = FactionId.Maritime;
         engine.State.Phase = TurnPhase.Income;
         engine.EndPhase();
-        Assert.Equal(FactionId.Concord, engine.State.Victor);
+        Assert.Equal(FactionId.Maritime, engine.State.Victor);
         Assert.Equal(TurnPhase.GameOver, engine.State.Phase);
     }
 
@@ -78,12 +78,12 @@ public class PhaseAndVictoryTests
         engine.NewCampaign(GameMode.Hotseat, 6);
         foreach (var id in Catalog.KeyWorldIds.Take(6))
         {
-            engine.State.Regions[id].Owner = FactionId.Concord;
+            engine.State.Regions[id].Owner = FactionId.Maritime;
         }
 
         engine.State.Phase = TurnPhase.Income;
         engine.EndPhase();
-        Assert.Equal(FactionId.Concord, engine.State.Victor);
+        Assert.Equal(FactionId.Maritime, engine.State.Victor);
         Assert.Contains("key worlds", engine.State.VictoryReason);
     }
 
@@ -92,8 +92,8 @@ public class PhaseAndVictoryTests
     {
         var engine = new GameEngine(new SeededRng(8));
         engine.NewCampaign(GameMode.Hotseat, 8);
-        Assert.True(engine.TryResearch(TechId.AutonomyMesh));
-        Assert.False(engine.TryResearch(TechId.AutonomyMesh));
-        Assert.Contains(TechId.AutonomyMesh, engine.Active.Researched);
+        Assert.True(engine.TryResearch(TechId.CombinedArms));
+        Assert.False(engine.TryResearch(TechId.CombinedArms));
+        Assert.Contains(TechId.CombinedArms, engine.Active.Researched);
     }
 }

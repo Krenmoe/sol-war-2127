@@ -14,14 +14,14 @@ public class AiAndSaveTests
         engine.EndPhase();
         engine.EndPhase();
         engine.EndPhase();
-        Assert.Equal(FactionId.Combine, engine.State.ActiveFaction);
+        Assert.Equal(FactionId.Axis, engine.State.ActiveFaction);
         Assert.False(engine.State.Players[1].IsHuman);
 
         var creditsBefore = engine.Active.Credits;
         var ai = new AiOpponent(engine);
         ai.PlayTurn();
 
-        Assert.Equal(FactionId.Concord, engine.State.ActiveFaction);
+        Assert.Equal(FactionId.Maritime, engine.State.ActiveFaction);
         Assert.True(engine.State.TurnNumber >= 2);
         Assert.All(engine.State.Units, u =>
         {
@@ -38,7 +38,7 @@ public class AiAndSaveTests
     {
         var engine = new GameEngine(new SeededRng(21));
         engine.NewCampaign(GameMode.SinglePlayer, 21);
-        engine.State.ActiveFaction = FactionId.Combine;
+        engine.State.ActiveFaction = FactionId.Axis;
         engine.State.Phase = TurnPhase.ResearchBuild;
         engine.State.ActivePlayer = PlayerId.P1;
         engine.State.Players[1].IsHuman = false;
@@ -54,10 +54,10 @@ public class AiAndSaveTests
     {
         var engine = new GameEngine(new SeededRng(12));
         engine.NewCampaign(GameMode.Hotseat, 12);
-        engine.TryResearch(TechId.FusionTorches);
-        engine.TryQueueBuild(UnitTypeId.GhostCorvette);
+        engine.TryResearch(TechId.AerialRefueling);
+        engine.TryQueueBuild(UnitTypeId.Submarine);
         engine.EndPhase();
-        engine.TryDeploy("earth", UnitTypeId.GhostCorvette);
+        engine.TryDeploy("washington", UnitTypeId.Submarine);
 
         var dir = Path.Combine(Path.GetTempPath(), "solwar-tests-" + Guid.NewGuid().ToString("N"));
         var path = CampaignStore.Save(engine.State, dir, "roundtrip.json");
@@ -66,8 +66,8 @@ public class AiAndSaveTests
         var jsonB = CampaignStore.Serialize(loaded);
         Assert.Equal(jsonA, jsonB);
         Assert.Equal(engine.State.Units.Count, loaded.Units.Count);
-        Assert.Contains(TechId.FusionTorches, loaded.Players[0].Researched);
-        Assert.Equal(engine.State.Regions["earth"].Owner, loaded.Regions["earth"].Owner);
+        Assert.Contains(TechId.AerialRefueling, loaded.Players[0].Researched);
+        Assert.Equal(engine.State.Regions["washington"].Owner, loaded.Regions["washington"].Owner);
         Directory.Delete(dir, true);
     }
 

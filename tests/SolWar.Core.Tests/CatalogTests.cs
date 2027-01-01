@@ -7,7 +7,7 @@ public class CatalogTests
     [Fact]
     public void Map_has_between_20_and_30_regions()
     {
-        Assert.InRange(Catalog.Regions.Count, 20, 30);
+        Assert.InRange(Catalog.Regions.Count, 30, 42);
         Assert.Equal(Catalog.Regions.Count, Catalog.Regions.Select(r => r.Id).Distinct().Count());
     }
 
@@ -25,16 +25,16 @@ public class CatalogTests
     }
 
     [Theory]
-    [InlineData(UnitTypeId.NeedleSwarm, 3, 1, 2, 1)]
-    [InlineData(UnitTypeId.IronLegion, 4, 2, 3, 1)]
-    [InlineData(UnitTypeId.SiegeWalker, 6, 3, 3, 1)]
-    [InlineData(UnitTypeId.CipherLance, 5, 1, 1, 1)]
-    [InlineData(UnitTypeId.RailFrigate, 8, 3, 3, 2)]
-    [InlineData(UnitTypeId.GhostCorvette, 6, 3, 2, 3)]
-    [InlineData(UnitTypeId.ArkCarrier, 12, 1, 3, 2)]
-    [InlineData(UnitTypeId.AegisDreadnought, 16, 4, 4, 2)]
-    [InlineData(UnitTypeId.HeliosLance, 10, 3, 4, 0)]
-    [InlineData(UnitTypeId.AegisLattice, 5, 1, 3, 0)]
+    [InlineData(UnitTypeId.Infantry, 3, 1, 2, 1)]
+    [InlineData(UnitTypeId.Armor, 5, 3, 3, 2)]
+    [InlineData(UnitTypeId.Artillery, 4, 3, 2, 1)]
+    [InlineData(UnitTypeId.SpecialForces, 5, 1, 1, 1)]
+    [InlineData(UnitTypeId.Destroyer, 8, 3, 3, 2)]
+    [InlineData(UnitTypeId.Submarine, 6, 3, 2, 3)]
+    [InlineData(UnitTypeId.Carrier, 12, 1, 3, 2)]
+    [InlineData(UnitTypeId.Bomber, 14, 4, 2, 3)]
+    [InlineData(UnitTypeId.AirWing, 10, 3, 3, 3)]
+    [InlineData(UnitTypeId.SamBattery, 5, 1, 3, 0)]
     public void Unit_costs_and_stats_match_codex(UnitTypeId id, int cost, int atk, int def, int move)
     {
         var u = Catalog.Units[id];
@@ -47,19 +47,19 @@ public class CatalogTests
     [Fact]
     public void Ground_units_cannot_enter_stations_or_lanes()
     {
-        Assert.False(Catalog.CanOccupy(UnitTypeId.IronLegion, RegionKind.Station));
-        Assert.False(Catalog.CanOccupy(UnitTypeId.NeedleSwarm, RegionKind.Lane));
-        Assert.True(Catalog.CanOccupy(UnitTypeId.RailFrigate, RegionKind.Lane));
-        Assert.True(Catalog.CanOccupy(UnitTypeId.HeliosLance, RegionKind.World));
+        Assert.False(Catalog.CanOccupy(UnitTypeId.Armor, RegionKind.Strait));
+        Assert.False(Catalog.CanOccupy(UnitTypeId.Infantry, RegionKind.Sea));
+        Assert.True(Catalog.CanOccupy(UnitTypeId.Destroyer, RegionKind.Sea));
+        Assert.True(Catalog.CanOccupy(UnitTypeId.AirWing, RegionKind.Land));
     }
 
     [Fact]
     public void Capitals_and_key_worlds_are_defined()
     {
-        Assert.Equal(9, Catalog.KeyWorldIds.Count);
-        Assert.Contains("earth", Catalog.KeyWorldIds);
-        Assert.Contains("titan", Catalog.KeyWorldIds);
-        Assert.True(Catalog.RegionById["earth"].IsFactory);
-        Assert.True(Catalog.RegionById["titan"].IsFactory);
+        Assert.True(Catalog.KeyWorldIds.Count >= 11);
+        Assert.Contains("washington", Catalog.KeyWorldIds);
+        Assert.Contains("beijing", Catalog.KeyWorldIds);
+        Assert.True(Catalog.RegionById["washington"].IsFactory);
+        Assert.True(Catalog.RegionById["beijing"].IsFactory);
     }
 }

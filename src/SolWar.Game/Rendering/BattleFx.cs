@@ -41,8 +41,8 @@ public sealed class BattleFx
 
     public void SpawnShot(Vector2 from, Vector2 to, ShotEvent shot, Random rng)
     {
-        var missile = shot.SourceType is UnitTypeId.GhostCorvette or UnitTypeId.ArkCarrier;
-        var rail = shot.SourceType is UnitTypeId.RailFrigate or UnitTypeId.AegisDreadnought;
+        var missile = shot.SourceType is UnitTypeId.Submarine or UnitTypeId.Carrier;
+        var rail = shot.SourceType is UnitTypeId.Destroyer or UnitTypeId.Bomber;
         Tracers.Add(new Tracer
         {
             From = from,

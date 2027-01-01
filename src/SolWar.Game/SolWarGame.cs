@@ -32,11 +32,19 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     private Guid? _dragUnit;
     private Vector2 _dragPos;
     private readonly HashSet<Guid> _selectedUnits = [];
-    private UnitTypeId _buildPick = UnitTypeId.IronLegion;
+    private UnitTypeId _buildPick = UnitTypeId.Armor;
     private string _toast = "";
     private float _toastTime;
     private int _codexScroll;
     private BattleFx _fx = new();
+    private readonly BattleCuts _cuts = new();
+    private int _aiDifficulty = 5;
+    private readonly Button[] _btnDiff = Enumerable.Range(1, 10)
+        .Select(i => new Button
+        {
+            Label = $"{i} {Catalog.DifficultyName(i)}",
+            Bounds = new Rectangle(560 + ((i - 1) % 5) * 170, 420 + ((i - 1) / 5) * 70, 160, 52)
+        }).ToArray();
     private readonly Random _fxRng = new(2127);
     private float _battleAnim;
     private bool _battleAnimating;
@@ -90,7 +98,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
     protected override void Initialize()
     {
-        Window.Title = "Sol War 2127";
+        Window.Title = "World War 2027";
         base.Initialize();
     }
 
@@ -123,7 +131,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             {
                 _screen = _screen == Screen.Battle ? Screen.Map : Screen.Menu;
             }
-            else if (_screen is Screen.Map or Screen.Lobby)
+            else if (_screen is Screen.Map or Screen.Lobby or Screen.Difficulty)
             {
                 _online?.Dispose();
                 _online = null;
@@ -144,6 +152,9 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
                 break;
             case Screen.Lobby:
                 UpdateLobby();
+                break;
+            case Screen.Difficulty:
+                UpdateDifficulty();
                 break;
             case Screen.Codex:
                 UpdateCodex();
@@ -187,6 +198,9 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
                 break;
             case Screen.Lobby:
                 DrawLobby();
+                break;
+            case Screen.Difficulty:
+                DrawDifficulty();
                 break;
             case Screen.Codex:
                 DrawCodex();
@@ -235,7 +249,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         var click = Input.Pressed(_mouse, _prevMouse);
         if (_btnSp.Clicked(_vmouse, click))
         {
-            StartCampaign(GameMode.SinglePlayer);
+            _screen = Screen.Difficulty;
         }
         else if (_btnTut.Clicked(_vmouse, click))
         {
@@ -363,9 +377,9 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         {
             _selectedRegion = hit;
             var units = _engine.State.Units.Where(u => u.RegionId == hit && u.Controller == _engine.State.ActivePlayer).ToList();
-            if (hit == "earth")
+            if (hit == "washington")
             {
-                TutorialScript.Notify(_engine.State, "select_earth");
+                TutorialScript.Notify(_engine.State, "select_capital");
             }
             _selectedUnits.Clear();
             foreach (var u in units)
@@ -437,6 +451,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     {
         var speed = _battleSpeed;
         _fx.Update(dt * speed);
+        _cuts.Update(dt * speed);
         if (_battleAnimating)
         {
             _battleAnim -= dt * speed;
@@ -507,6 +522,10 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         {
             Issue(new NetCommand { Kind = NetCommandKind.ResolveRound, Player = _engine.State.ActivePlayer });
             FireRoundVisuals();
+            if (_engine.State.ActiveBattle is not null)
+            {
+                _cuts.BeginRound(_engine.State.ActiveBattle);
+            }
         }
 
         if (_btnAutoCas.Clicked(_vmouse, click) && battle.AwaitingCasualties)
@@ -536,9 +555,9 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
     private void DrawMenu()
     {
-        _draw.TextTitle("SOL WAR 2127", new Vector2(700, 180), new Color(240, 210, 140));
-        _draw.Text("A war for the solar system", new Vector2(800, 250), new Color(160, 180, 210));
-        _draw.Text("Two main worlds. Up to four commanders.", new Vector2(740, 290), Color.White);
+        _draw.TextTitle("WORLD WAR 2027", new Vector2(680, 180), new Color(240, 210, 140));
+        _draw.Text("A fictional board-game war on a real world map", new Vector2(700, 250), new Color(160, 180, 210));
+        _draw.Text("US-led Maritime Alliance  vs  China-led Continental Axis", new Vector2(640, 290), Color.White);
         _btnSp.Draw(_draw, _vmouse);
         _btnTut.Draw(_draw, _vmouse);
         _btnHs.Draw(_draw, _vmouse);
@@ -583,7 +602,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     private void DrawMap()
     {
         DrawTopBar();
-        DrawOrbits();
+        WorldMap.Draw(_draw);
         DrawLanes();
         foreach (var def in Catalog.Regions)
         {
@@ -628,7 +647,14 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     private void DrawBattle(Vector2 shake)
     {
         var battle = _engine.State.ActiveBattle;
+        shake += _cuts.FocusOffset();
         _draw.TextTitle("BATTLE", new Vector2(40 + shake.X, 24 + shake.Y), Color.White);
+        _draw.Fill(0, 0, VirtualW, 36, Color.Black);
+        _draw.Fill(0, VirtualH - 36, VirtualW, 36, Color.Black);
+        if (_cuts.Active)
+        {
+            _draw.TextCentered(_cuts.Caption, new Rectangle(0, 48, VirtualW, 36), Color.Gold, true);
+        }
         if (battle is null)
         {
             return;
@@ -647,7 +673,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
             pos += shake;
             var facing = unit.Owner == battle.Attacker ? 0 : MathF.PI;
-            ShipArt.DrawUnit(_draw, unit.Type, pos, 1.15f, ShipArt.FactionColor(unit.Owner), facing, _time, false);
+            ShipArt.DrawUnit(_draw, unit.Type, pos, 1.15f * _cuts.Zoom(), ShipArt.FactionColor(unit.Owner), facing, _time, false);
             if (unit.DisabledThisRound)
             {
                 _draw.Text("OFFLINE", pos + new Vector2(-28, 26), Color.MediumPurple);
@@ -746,8 +772,8 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         var col = ShipArt.FactionColor(owner);
         var selected = _selectedRegion == def.Id;
         var contested = _engine.State.Regions[def.Id].Contested || _engine.State.ContestedRegionIds.Contains(def.Id);
-        var radius = def.Kind == RegionKind.World ? 16f : 11f;
-        if (def.Id is Catalog.ConcordCapitalId or Catalog.CombineCapitalId)
+        var radius = def.Kind == RegionKind.Land ? 16f : 11f;
+        if (def.Id is Catalog.MaritimeCapitalId or Catalog.AxisCapitalId)
         {
             radius = 20f;
         }
@@ -766,16 +792,23 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         }
 
         var hover = Vector2.Distance(p, _vmouse.ToVector2()) < 22;
-        if (selected || hover || def.IsKeyWorld || def.Id is Catalog.ConcordCapitalId or Catalog.CombineCapitalId)
+        if (selected || hover || def.Id is Catalog.MaritimeCapitalId or Catalog.AxisCapitalId)
         {
             _draw.Text(def.Name, p + new Vector2(radius + 4, -8), Color.White);
         }
 
         _draw.Text(def.Income.ToString(), p + new Vector2(-4, radius + 2), new Color(220, 220, 180));
-        var count = _engine.State.Units.Count(u => u.RegionId == def.Id);
-        if (count > 0)
+        var stacks = _engine.State.Units.Where(u => u.RegionId == def.Id)
+            .GroupBy(u => u.Type)
+            .OrderBy(g => g.Key)
+            .Take(4)
+            .ToList();
+        var sx = p.X - 18;
+        foreach (var stack in stacks)
         {
-            _draw.Text(count.ToString(), p + new Vector2(-4, -radius - 16), Color.White, true);
+            _draw.Fill((int)sx, (int)(p.Y - radius - 18), 16, 12, ShipArt.FactionColor(stack.First().Owner));
+            _draw.Text(stack.Count().ToString(), new Vector2(sx + 2, p.Y - radius - 20), Color.White);
+            sx += 18;
         }
     }
 
@@ -833,15 +866,15 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         }
 
         var tx = 36;
-        foreach (var t in Catalog.Techs.Values)
+        foreach (var t in Catalog.AllResearch)
         {
-            var r = new Rectangle(tx, 964, 220, 56);
+            var r = new Rectangle(tx, 964, 124, 56);
             var done = _engine.Active.Researched.Contains(t.Id);
             _draw.Fill(r, done ? new Color(20, 40, 28) : new Color(20, 22, 32));
             _draw.Rect(r, done ? Color.LimeGreen : new Color(80, 80, 90));
-            _draw.Text(t.Name, new Vector2(tx + 8, 970), Color.White);
-            _draw.Text(done ? "complete" : $"{t.Cost} cr", new Vector2(tx + 8, 992), Color.Gold);
-            tx += 228;
+            _draw.Text(t.Name.Length > 14 ? t.Name[..14] : t.Name, new Vector2(tx + 4, 970), Color.White);
+            _draw.Text(done ? "done" : $"{t.Cost} cr", new Vector2(tx + 4, 992), Color.Gold);
+            tx += 128;
         }
     }
 
@@ -873,9 +906,9 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         }
 
         var tx = 36;
-        foreach (var t in Catalog.Techs.Values)
+        foreach (var t in Catalog.AllResearch)
         {
-            var r = new Rectangle(tx, 964, 220, 56);
+            var r = new Rectangle(tx, 964, 124, 56);
             if (r.Contains(_vmouse))
             {
                 Issue(new NetCommand { Kind = NetCommandKind.Research, Tech = t.Id, Player = _engine.State.ActivePlayer });
@@ -884,7 +917,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
                 return;
             }
 
-            tx += 228;
+            tx += 128;
         }
     }
 
@@ -897,16 +930,16 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
         var map = new (Keys Key, UnitTypeId Type)[]
         {
-            (Keys.D1, UnitTypeId.NeedleSwarm),
-            (Keys.D2, UnitTypeId.IronLegion),
-            (Keys.D3, UnitTypeId.SiegeWalker),
-            (Keys.D4, UnitTypeId.CipherLance),
-            (Keys.D5, UnitTypeId.RailFrigate),
-            (Keys.D6, UnitTypeId.GhostCorvette),
-            (Keys.D7, UnitTypeId.ArkCarrier),
-            (Keys.D8, UnitTypeId.AegisDreadnought),
-            (Keys.D9, UnitTypeId.HeliosLance),
-            (Keys.D0, UnitTypeId.AegisLattice)
+            (Keys.D1, UnitTypeId.Infantry),
+            (Keys.D2, UnitTypeId.Armor),
+            (Keys.D3, UnitTypeId.Artillery),
+            (Keys.D4, UnitTypeId.SpecialForces),
+            (Keys.D5, UnitTypeId.Destroyer),
+            (Keys.D6, UnitTypeId.Submarine),
+            (Keys.D7, UnitTypeId.Carrier),
+            (Keys.D8, UnitTypeId.Bomber),
+            (Keys.D9, UnitTypeId.AirWing),
+            (Keys.D0, UnitTypeId.SamBattery)
         };
 
         foreach (var (key, type) in map)
@@ -988,13 +1021,13 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         }
     }
 
-    private void StartCampaign(GameMode mode, int playerCount = 2)
+    private void StartCampaign(GameMode mode, int playerCount = 2, int aiDifficulty = 5)
     {
         _online?.Dispose();
         _online = null;
         _localSlot = 0;
-        _engine.NewCampaign(mode, Environment.TickCount, playerCount);
-        _selectedRegion = "earth";
+        _engine.NewCampaign(mode, Environment.TickCount, playerCount, aiDifficulty);
+        _selectedRegion = "washington";
         _screen = Screen.Map;
         Toast(_engine.State.StatusMessage);
     }
@@ -1020,6 +1053,10 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         LayoutBattle();
         _screen = Screen.Battle;
         _battleAnimating = false;
+        var regionName = _engine.State.ActiveBattle is null
+            ? "BATTLE"
+            : Catalog.RegionById[_engine.State.ActiveBattle.RegionId].Name;
+        _cuts.BeginBattle(regionName);
     }
 
     private void LayoutBattle()
@@ -1137,11 +1174,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         return true;
     }
 
-    private Vector2 RegionScreen(string id)
-    {
-        var r = Catalog.RegionById[id];
-        return new Vector2(80 + r.MapX * 1360, 110 + r.MapY * 820);
-    }
+    private Vector2 RegionScreen(string id) => WorldMap.Project(Catalog.RegionById[id]);
 
     private string? HitRegion(Point p)
     {
@@ -1258,7 +1291,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
                     Payload = NetCommandBus.SerializeState(_engine.State)
                 });
                 _screen = Screen.Map;
-                _selectedRegion = "earth";
+                _selectedRegion = "washington";
             }
         }
     }
@@ -1359,7 +1392,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             {
                 _engine = new GameEngine(NetCommandBus.DeserializeState(env.Payload), new SeededRng(env.Seed == 0 ? 1 : env.Seed));
                 _screen = Screen.Map;
-                _selectedRegion = "earth";
+                _selectedRegion = "washington";
             }
             else if (env.Type == "cmd" && env.Command is not null && _online.IsHost)
             {
@@ -1430,6 +1463,38 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         Map,
         Battle,
         Victory,
-        Lobby
+        Lobby,
+        Difficulty
+    }
+
+    private void UpdateDifficulty()
+    {
+        var click = Input.Pressed(_mouse, _prevMouse);
+        if (_btnBack.Clicked(_vmouse, click))
+        {
+            _screen = Screen.Menu;
+            return;
+        }
+
+        for (var i = 0; i < _btnDiff.Length; i++)
+        {
+            if (_btnDiff[i].Clicked(_vmouse, click))
+            {
+                _aiDifficulty = i + 1;
+                StartCampaign(GameMode.SinglePlayer, 2, _aiDifficulty);
+                return;
+            }
+        }
+    }
+
+    private void DrawDifficulty()
+    {
+        _btnBack.Draw(_draw, _vmouse);
+        _draw.TextTitle("AI DIFFICULTY", new Vector2(700, 220), new Color(240, 210, 140));
+        _draw.Text("1 Recruit is easiest. 10 Impossible is hardest.", new Vector2(680, 320), Color.White);
+        foreach (var btn in _btnDiff)
+        {
+            btn.Draw(_draw, _vmouse);
+        }
     }
 }

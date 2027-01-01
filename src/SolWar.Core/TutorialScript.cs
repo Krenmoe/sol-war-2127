@@ -15,37 +15,37 @@ public static class TutorialScript
         {
             Id = "welcome",
             Title = "Welcome, Commander",
-            Prompt = "This tutorial walks one Concord turn. Click Continue, then follow the gold prompt."
+            Prompt = "This tutorial walks one Maritime Alliance turn. The United States is the main allied power. Click Continue."
         },
         new()
         {
-            Id = "select_earth",
-            Title = "Read the map",
-            Prompt = "Click Helios Spire on Earth. The right panel shows income, owner, and the garrison."
+            Id = "select_capital",
+            Title = "Read the board",
+            Prompt = "Click Washington. The right panel shows income, owner, commander, and every piece in the territory."
         },
         new()
         {
-            Id = "queue_legion",
+            Id = "queue_armor",
             Title = "Research and Build",
-            Prompt = "In the build bar, click Legion to queue one Iron Legion. Credits pay for the unit now."
+            Prompt = "In the build bar, click Arm to queue one Armor counter. Credits pay for the piece now."
         },
         new()
         {
             Id = "end_build",
-            Title = "Leave the yards",
+            Title = "Leave the factories",
             Prompt = "Click End Phase to enter Deploy and Move."
         },
         new()
         {
             Id = "deploy",
             Title = "Deploy",
-            Prompt = "Earth is selected. Press 2 to deploy the queued Iron Legion onto that factory."
+            Prompt = "Washington is selected. Press 2 to deploy the queued Armor onto that factory."
         },
         new()
         {
             Id = "move",
             Title = "Move",
-            Prompt = "Click Phobos Dock, then drag toward Ceres Exchange. Ships can take empty Belt worlds."
+            Prompt = "Click Taiwan, then drag toward Southeast Asia. Empty neutral land can be taken."
         },
         new()
         {
@@ -63,7 +63,7 @@ public static class TutorialScript
         {
             Id = "income",
             Title = "Income",
-            Prompt = "Click End Phase to collect income from worlds you control. That finishes the tutorial turn."
+            Prompt = "Click End Phase to collect income from territories you control. That finishes the tutorial turn."
         },
         new()
         {
@@ -87,11 +87,11 @@ public static class TutorialScript
         var advance = step.Id switch
         {
             "welcome" => eventId == "continue",
-            "select_earth" => eventId == "select_earth",
-            "queue_legion" => eventId == "queue_legion",
+            "select_capital" => eventId == "select_capital",
+            "queue_armor" => eventId == "queue_armor",
             "end_build" => eventId == "phase_deploy",
-            "deploy" => eventId == "deploy_legion",
-            "move" => eventId == "move_ceres",
+            "deploy" => eventId == "deploy_armor",
+            "move" => eventId == "move_sea",
             "end_move" => eventId is "phase_combat" or "phase_income",
             "combat" => eventId is "phase_income" or "battle_done",
             "income" => eventId == "turn_done",

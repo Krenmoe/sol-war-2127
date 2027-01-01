@@ -18,9 +18,9 @@ public sealed class GameEngine
     public GameState State { get; private set; }
     public IRng Rng { get; }
 
-    public void NewCampaign(GameMode mode, int seed, int playerCount = 2)
+    public void NewCampaign(GameMode mode, int seed, int playerCount = 2, int aiDifficulty = 5)
     {
-        State = CampaignSetup.CreateNew(mode, seed, playerCount);
+        State = CampaignSetup.CreateNew(mode, seed, playerCount, aiDifficulty);
     }
 
     public PlayerState Active => State.Players.First(p => p.Id == State.ActivePlayer);
@@ -46,7 +46,7 @@ public sealed class GameEngine
             return Fail("Research is only available in the Research/Build phase.");
         }
 
-        var def = Catalog.Techs[tech];
+        var def = Catalog.ResearchDef(tech);
         if (Active.Researched.Contains(tech))
         {
             return Fail($"{def.Name} is already complete.");
@@ -79,9 +79,9 @@ public sealed class GameEngine
         Active.Credits -= cost;
         Active.PendingDeploy[type] = Active.PendingDeploy.GetValueOrDefault(type) + count;
         State.StatusMessage = $"Queued {count} {Catalog.Units[type].Name}.";
-        if (type == UnitTypeId.IronLegion)
+        if (type == UnitTypeId.Armor)
         {
-            TutorialScript.Notify(State, "queue_legion");
+            TutorialScript.Notify(State, "queue_armor");
         }
 
         return true;
@@ -167,9 +167,9 @@ public sealed class GameEngine
 
         State.DeployedThisTurn[regionId] = State.DeployedThisTurn.GetValueOrDefault(regionId) + count;
         State.StatusMessage = $"Deployed {count} {Catalog.Units[type].Name} to {region.Name}.";
-        if (type == UnitTypeId.IronLegion && regionId == "earth")
+        if (type == UnitTypeId.Armor && regionId == "washington")
         {
-            TutorialScript.Notify(State, "deploy_legion");
+            TutorialScript.Notify(State, "deploy_armor");
         }
 
         return true;
@@ -219,9 +219,9 @@ public sealed class GameEngine
 
         RefreshContested();
         State.StatusMessage = $"{Catalog.Units[unit.Type].Name} moved to {destDef.Name}.";
-        if (destinationId == "ceres")
+        if (destinationId == "southeast_asia")
         {
-            TutorialScript.Notify(State, "move_ceres");
+            TutorialScript.Notify(State, "move_sea");
         }
 
         return true;
@@ -329,6 +329,11 @@ public sealed class GameEngine
         }
 
         var gain = IncomeOf(State.ActivePlayer);
+        if (Active.Researched.Contains(TechId.SpaceSensors))
+        {
+            gain += 2;
+        }
+
         Active.Credits += gain;
         State.StatusMessage = $"{Active.Name} collected {gain} credits.";
         CheckVictory();
@@ -390,7 +395,7 @@ public sealed class GameEngine
 
     public void CheckVictory()
     {
-        foreach (var faction in new[] { FactionId.Concord, FactionId.Combine })
+        foreach (var faction in new[] { FactionId.Maritime, FactionId.Axis })
         {
             var enemy = Catalog.Opponent(faction);
             if (State.Regions[Catalog.CapitalOf(enemy)].Owner == faction)

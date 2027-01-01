@@ -3,8 +3,8 @@ namespace SolWar.Core;
 public enum FactionId
 {
     Neutral = 0,
-    Concord = 1,
-    Combine = 2
+    Maritime = 1,
+    Axis = 2
 }
 
 public enum GameMode
@@ -36,37 +36,42 @@ public enum TurnPhase
 public enum UnitDomain
 {
     Ground = 0,
-    Space = 1,
-    Orbital = 2
+    Naval = 1,
+    Air = 2
 }
 
 public enum UnitTypeId
 {
-    NeedleSwarm = 0,
-    IronLegion = 1,
-    SiegeWalker = 2,
-    CipherLance = 3,
-    RailFrigate = 4,
-    GhostCorvette = 5,
-    ArkCarrier = 6,
-    AegisDreadnought = 7,
-    HeliosLance = 8,
-    AegisLattice = 9
+    Infantry = 0,
+    Armor = 1,
+    Artillery = 2,
+    SpecialForces = 3,
+    Destroyer = 4,
+    Submarine = 5,
+    Carrier = 6,
+    Bomber = 7,
+    AirWing = 8,
+    SamBattery = 9
 }
 
 public enum TechId
 {
-    AutonomyMesh = 0,
-    AegisFields = 1,
-    AntimatterTips = 2,
-    GhostProtocols = 3,
-    FusionTorches = 4,
-    HardenedCores = 5
+    CombinedArms = 0,
+    ReactiveArmor = 1,
+    PrecisionMunitions = 2,
+    ElectronicWarfare = 3,
+    AerialRefueling = 4,
+    HardenedCommand = 5,
+    HypersonicGlide = 6,
+    DirectedEnergy = 7,
+    CollaborativeAircraft = 8,
+    RailBattery = 9,
+    SpaceSensors = 10
 }
 
 public enum RegionKind
 {
-    World = 0,
-    Station = 1,
-    Lane = 2
+    Land = 0,
+    Strait = 1,
+    Sea = 2
 }

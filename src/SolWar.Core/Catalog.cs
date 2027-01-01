@@ -2,228 +2,89 @@ namespace SolWar.Core;
 
 public static class Catalog
 {
-    public const string ConcordName = "Terran Concord";
-    public const string CombineName = "Outer Reach Combine";
-    public const string ConcordCapitalId = "earth";
-    public const string CombineCapitalId = "titan";
-    public const int KeyWorldsToWin = 6;
-    public const int StartingCredits = 18;
+    public const string MaritimeName = "Maritime Alliance";
+    public const string AxisName = "Continental Axis";
+    public const string MaritimeCapitalId = "washington";
+    public const string AxisCapitalId = "beijing";
+    public const int KeyWorldsToWin = 10;
+    public const int StartingCredits = 20;
 
     public static readonly IReadOnlyDictionary<UnitTypeId, UnitDef> Units = new Dictionary<UnitTypeId, UnitDef>
     {
-        [UnitTypeId.NeedleSwarm] = new()
-        {
-            Id = UnitTypeId.NeedleSwarm,
-            Name = "Needle Swarm",
-            ShortName = "Swarm",
-            Role = "Drone swarm",
-            Domain = UnitDomain.Ground,
-            Cost = 3,
-            Attack = 1,
-            Defense = 2,
-            Move = 1,
-            IsAiControlled = true,
-            Codex = "Cheap autonomous needles that flood a battlespace. Fragile alone, dangerous in numbers. Vulnerable to Cipher Lances."
-        },
-        [UnitTypeId.IronLegion] = new()
-        {
-            Id = UnitTypeId.IronLegion,
-            Name = "Iron Legion",
-            ShortName = "Legion",
-            Role = "Robot legion",
-            Domain = UnitDomain.Ground,
-            Cost = 4,
-            Attack = 2,
-            Defense = 3,
-            Move = 1,
-            IsAiControlled = true,
-            Codex = "Standard robotic infantry of both powers. Holds habitats, foundries, and ice vaults."
-        },
-        [UnitTypeId.SiegeWalker] = new()
-        {
-            Id = UnitTypeId.SiegeWalker,
-            Name = "Siege Walker",
-            ShortName = "Walker",
-            Role = "Heavy robot",
-            Domain = UnitDomain.Ground,
-            Cost = 6,
-            Attack = 3,
-            Defense = 3,
-            Move = 1,
-            IsAiControlled = true,
-            Codex = "Four-legged assault frames built to crack fortified domes. Slow, expensive, and hard to ignore."
-        },
-        [UnitTypeId.CipherLance] = new()
-        {
-            Id = UnitTypeId.CipherLance,
-            Name = "Cipher Lance",
-            ShortName = "Cipher",
-            Role = "EMP / hacking cadre",
-            Domain = UnitDomain.Ground,
-            Cost = 5,
-            Attack = 1,
-            Defense = 1,
-            Move = 1,
-            IsAiControlled = false,
-            Codex = "Human-supervised intrusion teams. At the start of each combat round, each Cipher Lance disables one enemy AI-controlled unit so it cannot fire. Ghost Protocols raises this to two."
-        },
-        [UnitTypeId.RailFrigate] = new()
-        {
-            Id = UnitTypeId.RailFrigate,
-            Name = "Rail Frigate",
-            ShortName = "Frigate",
-            Role = "Railgun warship",
-            Domain = UnitDomain.Space,
-            Cost = 8,
-            Attack = 3,
-            Defense = 3,
-            Move = 2,
-            IsAiControlled = true,
-            Codex = "Workhorse escort with spinal rail batteries. The backbone of any serious picket."
-        },
-        [UnitTypeId.GhostCorvette] = new()
-        {
-            Id = UnitTypeId.GhostCorvette,
-            Name = "Ghost Corvette",
-            ShortName = "Corvette",
-            Role = "Stealth corvette",
-            Domain = UnitDomain.Space,
-            Cost = 6,
-            Attack = 3,
-            Defense = 2,
-            Move = 3,
-            IsAiControlled = true,
-            Codex = "Fast, quiet hulls that slip along transfer lanes. High strike, thin armor."
-        },
-        [UnitTypeId.ArkCarrier] = new()
-        {
-            Id = UnitTypeId.ArkCarrier,
-            Name = "Ark Carrier",
-            ShortName = "Carrier",
-            Role = "Fleet carrier",
-            Domain = UnitDomain.Space,
-            Cost = 12,
-            Attack = 1,
-            Defense = 3,
-            Move = 2,
-            IsAiControlled = true,
-            Codex = "Hangar ship. Weak guns, stout screens. While an Ark Carrier is present, friendly Needle Swarms in the same battle gain +1 defense."
-        },
-        [UnitTypeId.AegisDreadnought] = new()
-        {
-            Id = UnitTypeId.AegisDreadnought,
-            Name = "Aegis Dreadnought",
-            ShortName = "Dread",
-            Role = "AI battle dreadnought",
-            Domain = UnitDomain.Space,
-            Cost = 16,
-            Attack = 4,
-            Defense = 4,
-            Move = 2,
-            IsAiControlled = true,
-            Codex = "Capital hull flown by a battle mind. Hits on 4 or less and soaks fire. A favorite target for Cipher Lances."
-        },
-        [UnitTypeId.HeliosLance] = new()
-        {
-            Id = UnitTypeId.HeliosLance,
-            Name = "Helios Lance",
-            ShortName = "Lance",
-            Role = "Orbital laser platform",
-            Domain = UnitDomain.Orbital,
-            Cost = 10,
-            Attack = 3,
-            Defense = 4,
-            Move = 0,
-            IsAiControlled = true,
-            Codex = "Fixed orbital mirror-cannon. Cannot move. Anchors a region's high guard."
-        },
-        [UnitTypeId.AegisLattice] = new()
-        {
-            Id = UnitTypeId.AegisLattice,
-            Name = "Aegis Lattice",
-            ShortName = "Lattice",
-            Role = "Point-defense station",
-            Domain = UnitDomain.Orbital,
-            Cost = 5,
-            Attack = 1,
-            Defense = 3,
-            Move = 0,
-            IsAiControlled = true,
-            Codex = "Fixed interceptor grid. Cannot move. Each Lattice cancels one incoming hit per combat round before casualties are assigned."
-        }
+        [UnitTypeId.Infantry] = U(UnitTypeId.Infantry, "Infantry", "Inf", "Ground", UnitDomain.Ground, 3, 1, 2, 1, true,
+            "Rifle formations. Board-game stats only. Holds land and cities."),
+        [UnitTypeId.Armor] = U(UnitTypeId.Armor, "Main Battle Tank", "Tank", "Ground", UnitDomain.Ground, 5, 3, 3, 2, true,
+            "Tank counters in the Abrams / Type 99 / T-90 class. Game stats, not real performance data."),
+        [UnitTypeId.Artillery] = U(UnitTypeId.Artillery, "Rocket Artillery", "Rkt", "Ground", UnitDomain.Ground, 4, 3, 2, 1, true,
+            "Rocket artillery counters in the HIMARS / PCL-191 class. Game stats, not real performance data."),
+        [UnitTypeId.SpecialForces] = U(UnitTypeId.SpecialForces, "Special Forces", "SF", "Ground", UnitDomain.Ground, 5, 1, 1, 1, false,
+            "Raid counters. At the start of each combat round, each Special Forces counter suppresses one enemy vehicle, aircraft, ship, or battery."),
+        [UnitTypeId.Destroyer] = U(UnitTypeId.Destroyer, "Guided-Missile Destroyer", "DDG", "Naval", UnitDomain.Naval, 8, 3, 3, 2, true,
+            "Destroyer counters in the Burke / Type 055 class. Game stats, not real performance data."),
+        [UnitTypeId.Submarine] = U(UnitTypeId.Submarine, "Attack Submarine", "SSN", "Naval", UnitDomain.Naval, 6, 3, 2, 3, true,
+            "Attack submarine counters in the Virginia / Yasen class. Game stats, not real performance data."),
+        [UnitTypeId.Carrier] = U(UnitTypeId.Carrier, "Aircraft Carrier", "CVN", "Naval", UnitDomain.Naval, 12, 1, 3, 2, true,
+            "Carrier counters. While a Carrier is present, friendly fighter wings in the same battle gain +1 defense."),
+        [UnitTypeId.Bomber] = U(UnitTypeId.Bomber, "Strategic Bomber", "Bmb", "Air", UnitDomain.Air, 14, 4, 2, 3, true,
+            "Bomber counters in the B-21 / H-20 class. High strike, thinner defense. Game stats only."),
+        [UnitTypeId.AirWing] = U(UnitTypeId.AirWing, "Multirole Fighter", "Ftr", "Air", UnitDomain.Air, 10, 3, 3, 3, true,
+            "Fighter counters in the F-35 / J-20 class. Long move across land and sea. Game stats only."),
+        [UnitTypeId.SamBattery] = U(UnitTypeId.SamBattery, "Air Defense Battery", "AD", "Air defense", UnitDomain.Ground, 5, 1, 3, 0, true,
+            "Static SAM counters in the Patriot / S-400 / HQ-9 class. Cannot move. Each battery cancels one incoming hit per round.")
     };
 
     public static readonly IReadOnlyDictionary<TechId, TechDef> Techs = new Dictionary<TechId, TechDef>
     {
-        [TechId.AutonomyMesh] = new()
-        {
-            Id = TechId.AutonomyMesh,
-            Name = "Autonomy Mesh",
-            Cost = 8,
-            Codex = "Needle Swarms, Iron Legions, and Siege Walkers gain +1 attack."
-        },
-        [TechId.AegisFields] = new()
-        {
-            Id = TechId.AegisFields,
-            Name = "Aegis Fields",
-            Cost = 10,
-            Codex = "All space units gain +1 defense."
-        },
-        [TechId.AntimatterTips] = new()
-        {
-            Id = TechId.AntimatterTips,
-            Name = "Antimatter Tips",
-            Cost = 12,
-            Codex = "Rail Frigates, Ghost Corvettes, and Aegis Dreadnoughts gain +1 attack."
-        },
-        [TechId.GhostProtocols] = new()
-        {
-            Id = TechId.GhostProtocols,
-            Name = "Ghost Protocols",
-            Cost = 8,
-            Codex = "Each Cipher Lance disables two AI units per round instead of one, and Cipher Lances gain +1 defense."
-        },
-        [TechId.FusionTorches] = new()
-        {
-            Id = TechId.FusionTorches,
-            Name = "Fusion Torches",
-            Cost = 8,
-            Codex = "Space units gain +1 move."
-        },
-        [TechId.HardenedCores] = new()
-        {
-            Id = TechId.HardenedCores,
-            Name = "Hardened Cores",
-            Cost = 10,
-            Codex = "The first EMP disable against each of your AI units in a battle is ignored."
-        }
+        [TechId.CombinedArms] = T(TechId.CombinedArms, "Combined Arms", 8, "Infantry, Armor, and Artillery gain +1 attack."),
+        [TechId.ReactiveArmor] = T(TechId.ReactiveArmor, "Reactive Armor", 10, "Main Battle Tanks gain +1 defense."),
+        [TechId.PrecisionMunitions] = T(TechId.PrecisionMunitions, "Precision Munitions", 12, "Rocket Artillery, Destroyers, Fighters, and Bombers gain +1 attack."),
+        [TechId.ElectronicWarfare] = T(TechId.ElectronicWarfare, "Electronic Warfare", 8, "Special Forces suppress two enemy counters per round and gain +1 defense."),
+        [TechId.AerialRefueling] = T(TechId.AerialRefueling, "Aerial Refueling", 8, "Air Wings and naval units gain +1 move."),
+        [TechId.HardenedCommand] = T(TechId.HardenedCommand, "Hardened Command", 10, "The first suppression against each of your counters in a battle is ignored.")
     };
 
-    public static readonly IReadOnlyList<RegionDef> Regions = BuildRegions();
+    public static readonly IReadOnlyDictionary<TechId, TechDef> Superweapons = new Dictionary<TechId, TechDef>
+    {
+        [TechId.HypersonicGlide] = T(TechId.HypersonicGlide, "Hypersonic Glide Corps", 16,
+            "Future hypersonic strike program. Once per battle, your side adds 2 automatic hits. Board-game effect only."),
+        [TechId.DirectedEnergy] = T(TechId.DirectedEnergy, "Directed-Energy Grid", 14,
+            "Future laser air defense. Each of your Air Defense Batteries cancels 2 incoming hits instead of 1."),
+        [TechId.CollaborativeAircraft] = T(TechId.CollaborativeAircraft, "Collaborative Combat Aircraft", 14,
+            "Future loyal-wingman drones. Multirole Fighters gain +1 attack."),
+        [TechId.RailBattery] = T(TechId.RailBattery, "Electromagnetic Rail Battery", 15,
+            "Future shipboard railguns. Guided-Missile Destroyers gain +1 attack."),
+        [TechId.SpaceSensors] = T(TechId.SpaceSensors, "Space Sensor Mesh", 12,
+            "Future orbital sensing. You collect +2 income each turn.")
+    };
 
+    public static IEnumerable<TechDef> AllResearch => Techs.Values.Concat(Superweapons.Values);
+
+    public static TechDef ResearchDef(TechId id) =>
+        Techs.TryGetValue(id, out var tech) ? tech : Superweapons[id];
+
+    public static readonly IReadOnlyList<RegionDef> Regions = ApplyGeo(BuildRegions());
     public static readonly IReadOnlyDictionary<string, RegionDef> RegionById =
         Regions.ToDictionary(r => r.Id, StringComparer.Ordinal);
-
     public static readonly IReadOnlyList<string> KeyWorldIds =
         Regions.Where(r => r.IsKeyWorld).Select(r => r.Id).ToArray();
 
     public static string FactionName(FactionId id) => id switch
     {
-        FactionId.Concord => ConcordName,
-        FactionId.Combine => CombineName,
-        _ => "Independent"
+        FactionId.Maritime => MaritimeName,
+        FactionId.Axis => AxisName,
+        _ => "Neutral"
     };
 
     public static FactionId Opponent(FactionId id) =>
-        id == FactionId.Concord ? FactionId.Combine : FactionId.Concord;
+        id == FactionId.Maritime ? FactionId.Axis : FactionId.Maritime;
 
     public static string CapitalOf(FactionId id) =>
-        id == FactionId.Concord ? ConcordCapitalId : CombineCapitalId;
+        id == FactionId.Maritime ? MaritimeCapitalId : AxisCapitalId;
 
     public static bool CanOccupy(UnitTypeId type, RegionKind kind)
     {
         var domain = Units[type].Domain;
-        if (kind == RegionKind.World)
+        if (kind == RegionKind.Land)
         {
             return true;
         }
@@ -234,7 +95,8 @@ public static class Catalog
     public static int EffectiveMove(UnitTypeId type, PlayerState player)
     {
         var move = Units[type].Move;
-        if (move > 0 && Units[type].Domain == UnitDomain.Space && player.Researched.Contains(TechId.FusionTorches))
+        if (move > 0 && Units[type].Domain is UnitDomain.Naval or UnitDomain.Air &&
+            player.Researched.Contains(TechId.AerialRefueling))
         {
             move += 1;
         }
@@ -249,14 +111,24 @@ public static class Catalog
     {
         var def = Units[unit.Type];
         var atk = def.Attack;
-        if (player.Researched.Contains(TechId.AutonomyMesh) &&
-            unit.Type is UnitTypeId.NeedleSwarm or UnitTypeId.IronLegion or UnitTypeId.SiegeWalker)
+        if (player.Researched.Contains(TechId.CombinedArms) &&
+            unit.Type is UnitTypeId.Infantry or UnitTypeId.Armor or UnitTypeId.Artillery)
         {
             atk += 1;
         }
 
-        if (player.Researched.Contains(TechId.AntimatterTips) &&
-            unit.Type is UnitTypeId.RailFrigate or UnitTypeId.GhostCorvette or UnitTypeId.AegisDreadnought)
+        if (player.Researched.Contains(TechId.PrecisionMunitions) &&
+            unit.Type is UnitTypeId.Artillery or UnitTypeId.Destroyer or UnitTypeId.AirWing or UnitTypeId.Bomber)
+        {
+            atk += 1;
+        }
+
+        if (player.Researched.Contains(TechId.CollaborativeAircraft) && unit.Type == UnitTypeId.AirWing)
+        {
+            atk += 1;
+        }
+
+        if (player.Researched.Contains(TechId.RailBattery) && unit.Type == UnitTypeId.Destroyer)
         {
             atk += 1;
         }
@@ -271,17 +143,18 @@ public static class Catalog
     {
         var def = Units[unit.Type];
         var defense = def.Defense;
-        if (player.Researched.Contains(TechId.AegisFields) && def.Domain == UnitDomain.Space)
+        if (player.Researched.Contains(TechId.ReactiveArmor) &&
+            unit.Type is UnitTypeId.Armor)
         {
             defense += 1;
         }
 
-        if (player.Researched.Contains(TechId.GhostProtocols) && unit.Type == UnitTypeId.CipherLance)
+        if (player.Researched.Contains(TechId.ElectronicWarfare) && unit.Type == UnitTypeId.SpecialForces)
         {
             defense += 1;
         }
 
-        if (unit.Type == UnitTypeId.NeedleSwarm && allies.Any(a => a.Type == UnitTypeId.ArkCarrier && a.Owner == unit.Owner))
+        if (unit.Type == UnitTypeId.AirWing && allies.Any(a => a.Type == UnitTypeId.Carrier && a.Owner == unit.Owner))
         {
             defense += 1;
         }
@@ -295,85 +168,191 @@ public static class Catalog
     public static string PlayerName(PlayerId id, FactionId faction) =>
         $"{FactionName(faction)} Commander {(int)id + 1}";
 
+    public static string DifficultyName(int level) => level switch
+    {
+        1 => "Recruit",
+        2 => "Militia",
+        3 => "Regular",
+        4 => "Veteran",
+        5 => "Elite",
+        6 => "Commander",
+        7 => "Strategist",
+        8 => "Warlord",
+        9 => "Grandmaster",
+        _ => "Impossible"
+    };
+
+    private static UnitDef U(UnitTypeId id, string name, string shortName, string role, UnitDomain domain,
+        int cost, int atk, int def, int move, bool ai, string codex) => new()
+    {
+        Id = id, Name = name, ShortName = shortName, Role = role, Domain = domain,
+        Cost = cost, Attack = atk, Defense = def, Move = move, IsAiControlled = ai, Codex = codex
+    };
+
+    private static TechDef T(TechId id, string name, int cost, string codex) =>
+        new() { Id = id, Name = name, Cost = cost, Codex = codex };
+
+    private static IReadOnlyList<RegionDef> ApplyGeo(IReadOnlyList<RegionDef> regions)
+    {
+        var geo = new Dictionary<string, (float Lat, float Lon)>
+        {
+            ["alaska"] = (64.2f, -153.0f),
+            ["western_us"] = (40.0f, -115.0f),
+            ["washington"] = (38.9f, -77.0f),
+            ["canada"] = (56.0f, -96.0f),
+            ["mexico"] = (23.6f, -102.5f),
+            ["latin_america"] = (-14.0f, -58.0f),
+            ["north_atlantic"] = (40.0f, -40.0f),
+            ["united_kingdom"] = (54.0f, -2.5f),
+            ["north_sea"] = (56.5f, 3.0f),
+            ["scandinavia"] = (62.0f, 15.0f),
+            ["western_europe"] = (48.5f, 5.0f),
+            ["eastern_nato"] = (52.2f, 21.0f),
+            ["belarus"] = (53.7f, 28.0f),
+            ["mediterranean"] = (36.0f, 15.0f),
+            ["west_africa"] = (10.0f, -4.0f),
+            ["east_africa"] = (-2.0f, 37.0f),
+            ["middle_east"] = (26.0f, 45.0f),
+            ["iran"] = (32.4f, 53.7f),
+            ["russia_west"] = (55.8f, 37.6f),
+            ["russia_east"] = (62.0f, 129.0f),
+            ["central_asia"] = (45.0f, 66.0f),
+            ["pakistan"] = (30.4f, 69.3f),
+            ["india"] = (22.0f, 79.0f),
+            ["china_interior"] = (34.5f, 104.0f),
+            ["south_china"] = (23.1f, 113.3f),
+            ["beijing"] = (39.9f, 116.4f),
+            ["manchuria"] = (45.8f, 126.5f),
+            ["north_korea"] = (40.3f, 127.5f),
+            ["south_korea"] = (36.5f, 127.9f),
+            ["japan"] = (36.2f, 138.3f),
+            ["taiwan"] = (23.7f, 121.0f),
+            ["philippines"] = (12.9f, 122.0f),
+            ["southeast_asia"] = (13.7f, 104.9f),
+            ["australia"] = (-25.3f, 133.8f),
+            ["north_pacific"] = (32.0f, 168.0f),
+            ["south_pacific"] = (-18.0f, 175.0f),
+            ["indian_ocean"] = (-12.0f, 78.0f)
+        };
+
+        return regions.Select(r =>
+        {
+            var g = geo[r.Id];
+            return new RegionDef
+            {
+                Id = r.Id,
+                Name = r.Name,
+                Body = r.Body,
+                Kind = r.Kind,
+                Income = r.Income,
+                IsKeyWorld = r.IsKeyWorld,
+                IsFactory = r.IsFactory,
+                MapX = (g.Lon + 180f) / 360f,
+                MapY = (90f - g.Lat) / 180f,
+                Lat = g.Lat,
+                Lon = g.Lon,
+                Adjacent = r.Adjacent,
+                Codex = r.Codex
+            };
+        }).ToArray();
+    }
+
     private static IReadOnlyList<RegionDef> BuildRegions()
     {
         RegionDef R(string id, string name, string body, RegionKind kind, int income, bool key, bool factory,
             float x, float y, string[] adj, string codex) => new()
         {
-            Id = id,
-            Name = name,
-            Body = body,
-            Kind = kind,
-            Income = income,
-            IsKeyWorld = key,
-            IsFactory = factory,
-            MapX = x,
-            MapY = y,
-            Adjacent = adj,
-            Codex = codex
+            Id = id, Name = name, Body = body, Kind = kind, Income = income, IsKeyWorld = key,
+            IsFactory = factory, MapX = x, MapY = y, Adjacent = adj, Codex = codex
         };
 
         return
         [
-            R("mercury", "Mercury Foundries", "Mercury", RegionKind.World, 3, false, false, 0.34f, 0.46f,
-                ["sol_watch", "venus"], "Sun-scorched yards that stamp hull plate for the inner fleet."),
-            R("venus", "Venus Aerostats", "Venus", RegionKind.World, 4, false, true, 0.30f, 0.58f,
-                ["mercury", "earth", "inner_lane"], "Cloud cities above a crushing greenhouse. A Concord industrial prize."),
-            R("earth", "Helios Spire", "Earth", RegionKind.World, 8, true, true, 0.38f, 0.64f,
-                ["venus", "luna", "selene_gate", "sol_watch"], "Capital of the Terran Concord. Taking the Spire ends the war."),
-            R("luna", "Luna Shipyards", "Luna", RegionKind.World, 4, true, true, 0.48f, 0.72f,
-                ["earth", "selene_gate", "mars"], "The Concord's drydocks. Key world and factory moon."),
-            R("selene_gate", "Selene Gate", "Earth-Moon L1", RegionKind.Station, 2, false, false, 0.43f, 0.58f,
-                ["earth", "luna", "inner_lane"], "Lagrange customs fort between Earth and Luna. Space and orbital units only."),
-            R("sol_watch", "Sol Watch", "Sun-Earth L1", RegionKind.Station, 2, false, false, 0.36f, 0.54f,
-                ["mercury", "earth", "inner_lane"], "Inner-system picket station staring down the solar well."),
-            R("mars", "Ares Habitats", "Mars", RegionKind.World, 5, true, true, 0.54f, 0.48f,
-                ["luna", "phobos", "deimos", "inner_lane"], "Red-world cities and a Concord forward capital of industry."),
-            R("phobos", "Phobos Dock", "Phobos", RegionKind.Station, 2, false, false, 0.58f, 0.40f,
-                ["mars", "deimos", "ceres"], "Stickney yards over Mars. Ground cadres cannot deploy here."),
-            R("deimos", "Deimos Array", "Deimos", RegionKind.Station, 2, false, false, 0.58f, 0.56f,
-                ["mars", "phobos", "inner_lane"], "Listening post and fuel cache on the outer Martian moon."),
-            R("inner_lane", "Inner Transfer Lane", "Inner solar lane", RegionKind.Lane, 1, false, false, 0.48f, 0.40f,
-                ["venus", "selene_gate", "sol_watch", "mars", "deimos", "ceres"],
-                "A plotted corridor of torch-ship traffic linking the inner worlds to the Belt."),
-            R("ceres", "Ceres Exchange", "Ceres", RegionKind.World, 4, true, true, 0.60f, 0.42f,
-                ["phobos", "inner_lane", "vesta", "pallas", "outer_lane"],
-                "Belt freeport. Whoever holds Ceres taxes ice and metal moving sunward."),
-            R("vesta", "Vesta Pits", "Vesta", RegionKind.World, 3, false, false, 0.64f, 0.36f,
-                ["ceres", "pallas", "io"], "Open-pit mines and mass-driver rails."),
-            R("pallas", "Pallas Forge", "Pallas", RegionKind.World, 3, false, true, 0.66f, 0.48f,
-                ["ceres", "vesta", "europa"], "Belt foundry that can raise new hulls if a power holds it."),
-            R("io", "Io Crucibles", "Io", RegionKind.World, 3, false, false, 0.70f, 0.32f,
-                ["vesta", "europa", "ganymede"], "Sulfur hell and fusion-fuel crackers under Jupiter's glare."),
-            R("europa", "Europa Vaults", "Europa", RegionKind.World, 4, true, true, 0.72f, 0.40f,
-                ["pallas", "io", "ganymede", "callisto"], "Ice-roofed ocean cities. A key world of the Jovian theater."),
-            R("ganymede", "Ganymede Yards", "Ganymede", RegionKind.World, 5, true, true, 0.74f, 0.48f,
-                ["io", "europa", "callisto", "saturn", "outer_lane"],
-                "Largest moon in the system and the Combine's forward yard."),
-            R("callisto", "Callisto Relay", "Callisto", RegionKind.World, 3, false, false, 0.76f, 0.56f,
-                ["europa", "ganymede", "saturn"], "Quiet cratered relay world on the edge of the Jovian magnetosphere."),
-            R("outer_lane", "Outer Transfer Lane", "Outer solar lane", RegionKind.Lane, 1, false, false, 0.68f, 0.62f,
-                ["ceres", "ganymede", "saturn", "uranus"],
-                "Long-haul corridor between the Belt, Jupiter, Saturn, and the ice giants."),
-            R("saturn", "Saturn Ringworks", "Saturn", RegionKind.World, 3, false, true, 0.80f, 0.44f,
-                ["ganymede", "callisto", "outer_lane", "titan", "enceladus"],
-                "Orbital industry strung through the rings. Factory world for the outer fleet."),
-            R("titan", "Kronos Anchorage", "Titan", RegionKind.World, 8, true, true, 0.84f, 0.38f,
-                ["saturn", "enceladus"], "Capital of the Outer Reach Combine. Taking Kronos Anchorage ends the war."),
-            R("enceladus", "Enceladus Cryolabs", "Enceladus", RegionKind.World, 2, false, false, 0.82f, 0.52f,
-                ["saturn", "titan"], "Plume-fed labs under a cracked ice shell."),
-            R("uranus", "Uranus Veil", "Uranus", RegionKind.World, 3, false, false, 0.78f, 0.70f,
-                ["outer_lane", "neptune", "charon"], "Tilted ice giant and a lonely Combine march."),
-            R("neptune", "Neptune Deepwell", "Neptune", RegionKind.World, 3, false, false, 0.86f, 0.66f,
-                ["uranus", "triton", "kuiper_a"], "Storm-world fuel scoops on the dark edge of the sun's reach."),
-            R("triton", "Triton Harbor", "Triton", RegionKind.World, 3, true, true, 0.90f, 0.60f,
-                ["neptune", "kuiper_b"], "Retrograde harbor moon. Key world and outer factory."),
-            R("kuiper_a", "Kuiper Beacon A", "Kuiper belt", RegionKind.World, 2, false, false, 0.92f, 0.74f,
-                ["neptune", "charon", "kuiper_b"], "A lonely watch fire among the outer rubble."),
-            R("kuiper_b", "Kuiper Beacon B", "Kuiper belt", RegionKind.World, 2, false, false, 0.94f, 0.52f,
-                ["triton", "kuiper_a", "charon"], "Second beacon covering the Combine's rear approaches."),
-            R("charon", "Charon Relay", "Charon", RegionKind.World, 2, true, false, 0.88f, 0.78f,
-                ["uranus", "kuiper_a", "kuiper_b"], "Pluto-Charon relay. A key world because every outer plot runs through it.")
+            R("alaska", "Alaska", "United States", RegionKind.Land, 2, false, false, 0.10f, 0.22f,
+                ["canada", "western_us", "north_pacific", "russia_east"], "Northern American flank facing the Russian Far East."),
+            R("western_us", "Western United States", "United States", RegionKind.Land, 6, true, true, 0.14f, 0.38f,
+                ["alaska", "washington", "canada", "mexico", "north_pacific"], "Pacific industry of the main allied power."),
+            R("washington", "Washington", "United States", RegionKind.Land, 8, true, true, 0.22f, 0.36f,
+                ["western_us", "canada", "mexico", "north_atlantic"], "Capital of the Maritime Alliance. The United States is the main allied power."),
+            R("canada", "Canada", "Canada", RegionKind.Land, 4, false, true, 0.20f, 0.22f,
+                ["alaska", "western_us", "washington", "north_atlantic"], "Allied northern industry and Arctic approaches."),
+            R("mexico", "Mexico", "Mexico", RegionKind.Land, 2, false, false, 0.16f, 0.50f,
+                ["western_us", "washington", "latin_america", "north_pacific"], "Neutral land bridge between the Americas."),
+            R("latin_america", "Latin America", "South America", RegionKind.Land, 3, false, false, 0.24f, 0.68f,
+                ["mexico", "north_atlantic", "south_pacific", "west_africa"], "Neutral southern continent, still choosing sides."),
+            R("north_atlantic", "North Atlantic", "Atlantic", RegionKind.Sea, 1, false, false, 0.34f, 0.32f,
+                ["washington", "canada", "united_kingdom", "western_europe", "west_africa", "latin_america", "mediterranean"],
+                "Sea lane between America and Europe. Naval and air counters only."),
+            R("united_kingdom", "United Kingdom", "England", RegionKind.Land, 5, true, true, 0.42f, 0.28f,
+                ["north_atlantic", "western_europe", "north_sea", "scandinavia"], "Allied island factory and Atlantic gate."),
+            R("north_sea", "North Sea", "North Sea", RegionKind.Sea, 1, false, false, 0.46f, 0.24f,
+                ["united_kingdom", "western_europe", "scandinavia", "russia_west"], "Narrow sea between Britain, Europe, and western Russia."),
+            R("scandinavia", "Scandinavia", "Northern Europe", RegionKind.Land, 3, false, true, 0.50f, 0.18f,
+                ["united_kingdom", "north_sea", "western_europe", "eastern_nato", "russia_west"], "Allied northern European flank."),
+            R("western_europe", "Western Europe", "France and Germany", RegionKind.Land, 6, true, true, 0.48f, 0.34f,
+                ["united_kingdom", "north_sea", "scandinavia", "eastern_nato", "north_atlantic", "mediterranean", "west_africa"],
+                "Allied continental industry behind the United Kingdom."),
+            R("eastern_nato", "Eastern NATO", "Poland and the Baltics", RegionKind.Land, 4, true, true, 0.54f, 0.30f,
+                ["western_europe", "scandinavia", "belarus", "russia_west"], "Allied front facing Belarus and western Russia."),
+            R("belarus", "Belarus", "Belarus", RegionKind.Land, 2, false, false, 0.56f, 0.26f,
+                ["eastern_nato", "russia_west"], "Axis-aligned land between NATO and Moscow."),
+            R("mediterranean", "Mediterranean", "Mediterranean", RegionKind.Sea, 1, false, false, 0.50f, 0.42f,
+                ["western_europe", "north_atlantic", "middle_east", "west_africa"], "Southern European sea. Naval and air only."),
+            R("west_africa", "West Africa", "Africa", RegionKind.Land, 2, false, false, 0.44f, 0.58f,
+                ["north_atlantic", "mediterranean", "western_europe", "east_africa", "latin_america"], "Neutral Atlantic African coast."),
+            R("east_africa", "East Africa", "Africa", RegionKind.Land, 2, false, false, 0.54f, 0.62f,
+                ["west_africa", "middle_east", "indian_ocean"], "Neutral Indian Ocean African coast."),
+            R("middle_east", "Middle East", "Gulf", RegionKind.Land, 3, false, false, 0.56f, 0.46f,
+                ["iran", "india", "pakistan", "east_africa", "mediterranean", "indian_ocean"], "Neutral oil corridor between Iran and the sea lanes."),
+            R("iran", "Iran", "Iran", RegionKind.Land, 4, true, true, 0.60f, 0.40f,
+                ["russia_west", "central_asia", "middle_east", "pakistan", "indian_ocean"], "Axis southern factory. Iran anchors the Continental Axis in the Gulf."),
+            R("russia_west", "Western Russia", "Russia", RegionKind.Land, 6, true, true, 0.58f, 0.26f,
+                ["eastern_nato", "belarus", "scandinavia", "north_sea", "central_asia", "iran", "russia_east"], "Moscow industrial heart of the Axis west."),
+            R("russia_east", "Eastern Russia", "Russia", RegionKind.Land, 4, false, true, 0.78f, 0.22f,
+                ["russia_west", "central_asia", "china_interior", "manchuria", "alaska", "north_pacific"],
+                "Far East Russia facing Alaska and Manchuria."),
+            R("central_asia", "Central Asia", "Central Asia", RegionKind.Land, 3, false, false, 0.64f, 0.34f,
+                ["russia_west", "russia_east", "china_interior", "iran", "pakistan", "india"], "Axis interior land bridge."),
+            R("pakistan", "Pakistan", "Pakistan", RegionKind.Land, 3, false, false, 0.64f, 0.44f,
+                ["iran", "central_asia", "india", "middle_east", "indian_ocean"], "Neutral swing state between Iran and India."),
+            R("india", "India", "India", RegionKind.Land, 5, true, true, 0.68f, 0.50f,
+                ["central_asia", "pakistan", "china_interior", "middle_east", "southeast_asia", "indian_ocean"],
+                "Neutral key power. Whoever brings India in changes the balance."),
+            R("china_interior", "Interior China", "China", RegionKind.Land, 6, true, true, 0.74f, 0.40f,
+                ["beijing", "south_china", "manchuria", "russia_east", "central_asia", "india", "southeast_asia"],
+                "Deep Chinese industry behind the Axis capital."),
+            R("south_china", "Southern China", "China", RegionKind.Land, 5, true, true, 0.78f, 0.46f,
+                ["china_interior", "beijing", "taiwan", "southeast_asia", "north_pacific"],
+                "Chinese coastal industry facing Taiwan and the South China Sea."),
+            R("beijing", "Beijing", "China", RegionKind.Land, 8, true, true, 0.80f, 0.36f,
+                ["china_interior", "south_china", "manchuria", "north_korea", "north_pacific"],
+                "Capital of the Continental Axis. China is the main Axis power."),
+            R("manchuria", "Manchuria", "China", RegionKind.Land, 4, false, true, 0.82f, 0.28f,
+                ["beijing", "china_interior", "north_korea", "south_korea", "russia_east"], "Northern Chinese factory facing Korea and Russia."),
+            R("north_korea", "North Korea", "Korea", RegionKind.Land, 2, false, false, 0.84f, 0.34f,
+                ["beijing", "manchuria", "south_korea"], "Axis Korean foothold."),
+            R("south_korea", "South Korea", "Korea", RegionKind.Land, 4, true, true, 0.86f, 0.38f,
+                ["north_korea", "manchuria", "japan", "north_pacific"], "Allied Korean factory."),
+            R("japan", "Japan", "Japan", RegionKind.Land, 5, true, true, 0.90f, 0.36f,
+                ["south_korea", "taiwan", "north_pacific"], "Allied island industry in the western Pacific."),
+            R("taiwan", "Taiwan", "Taiwan", RegionKind.Land, 3, true, false, 0.84f, 0.44f,
+                ["south_china", "japan", "philippines", "southeast_asia", "north_pacific"], "Allied island key between China and the Pacific."),
+            R("philippines", "Philippines", "Philippines", RegionKind.Land, 2, false, false, 0.86f, 0.52f,
+                ["taiwan", "southeast_asia", "north_pacific", "south_pacific"], "Allied archipelago on the South China Sea approaches."),
+            R("southeast_asia", "Southeast Asia", "ASEAN", RegionKind.Land, 3, false, false, 0.78f, 0.54f,
+                ["china_interior", "south_china", "india", "taiwan", "philippines", "australia", "south_pacific", "indian_ocean"],
+                "Neutral crossroads between India, China, and Australia."),
+            R("australia", "Australia", "Australia", RegionKind.Land, 4, true, true, 0.86f, 0.72f,
+                ["southeast_asia", "south_pacific", "indian_ocean"], "Allied southern factory."),
+            R("north_pacific", "North Pacific", "Pacific", RegionKind.Sea, 1, false, false, 0.92f, 0.28f,
+                ["alaska", "western_us", "mexico", "russia_east", "beijing", "south_china", "south_korea", "japan", "taiwan", "philippines", "south_pacific"],
+                "Northern Pacific sea zone. Naval and air counters only."),
+            R("south_pacific", "South Pacific", "Pacific", RegionKind.Sea, 1, false, false, 0.94f, 0.62f,
+                ["north_pacific", "philippines", "southeast_asia", "australia", "latin_america"],
+                "Southern Pacific sea zone. Naval and air counters only."),
+            R("indian_ocean", "Indian Ocean", "Indian Ocean", RegionKind.Sea, 1, false, false, 0.68f, 0.66f,
+                ["india", "pakistan", "iran", "middle_east", "east_africa", "southeast_asia", "australia"],
+                "Sea between Africa, India, Iran, and Australia. Naval and air only.")
         ];
     }
 }

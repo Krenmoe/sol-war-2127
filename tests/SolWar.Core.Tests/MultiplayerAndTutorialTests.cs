@@ -9,15 +9,15 @@ public class MultiplayerAndTutorialTests
     {
         var state = CampaignSetup.CreateNew(GameMode.Hotseat, 4, 4);
         Assert.Equal(4, state.Players.Count);
-        Assert.Equal(PlayerId.P0, state.Regions["earth"].Controller);
-        Assert.Equal(PlayerId.P1, state.Regions["titan"].Controller);
-        Assert.Equal(FactionId.Concord, state.Regions["earth"].Owner);
-        Assert.Equal(FactionId.Combine, state.Regions["titan"].Owner);
-        Assert.Equal(PlayerId.P2, state.Regions["mars"].Controller);
-        Assert.Equal(PlayerId.P3, state.Regions["ganymede"].Controller);
+        Assert.Equal(PlayerId.P0, state.Regions["washington"].Controller);
+        Assert.Equal(PlayerId.P1, state.Regions["beijing"].Controller);
+        Assert.Equal(FactionId.Maritime, state.Regions["washington"].Owner);
+        Assert.Equal(FactionId.Axis, state.Regions["beijing"].Owner);
+        Assert.Equal(PlayerId.P2, state.Regions["south_korea"].Controller);
+        Assert.Equal(PlayerId.P3, state.Regions["russia_west"].Controller);
         Assert.Contains(state.Regions.Values, r => r.Controller == PlayerId.P0);
         Assert.Contains(state.Regions.Values, r => r.Controller == PlayerId.P2);
-        Assert.All(CampaignSetup.ConcordStartRegions.Concat(CampaignSetup.CombineStartRegions),
+        Assert.All(CampaignSetup.MaritimeStartRegions.Concat(CampaignSetup.AxisStartRegions),
             id => Assert.NotEqual(PlayerId.None, state.Regions[id].Controller));
     }
 
@@ -26,9 +26,9 @@ public class MultiplayerAndTutorialTests
     {
         var state = CampaignSetup.CreateNew(GameMode.Online, 3, 3);
         Assert.Equal(3, state.Players.Count);
-        Assert.Equal(PlayerId.P1, state.Regions["titan"].Controller);
-        Assert.Equal(PlayerId.P2, state.Regions["phobos"].Controller);
-        Assert.All(CampaignSetup.CombineStartRegions, id => Assert.Equal(PlayerId.P1, state.Regions[id].Controller));
+        Assert.Equal(PlayerId.P1, state.Regions["beijing"].Controller);
+        Assert.Equal(PlayerId.P2, state.Regions["taiwan"].Controller);
+        Assert.All(CampaignSetup.AxisStartRegions, id => Assert.Equal(PlayerId.P1, state.Regions[id].Controller));
     }
 
     [Fact]
@@ -55,10 +55,10 @@ public class MultiplayerAndTutorialTests
         var engine = new GameEngine(new SeededRng(1));
         engine.NewCampaign(GameMode.Hotseat, 1, 4);
         engine.EndPhase();
-        var allyShip = engine.State.Units.First(u => u.Controller == PlayerId.P2 && u.Type == UnitTypeId.RailFrigate);
-        Assert.False(engine.TryMove(allyShip.Id, "ceres"));
-        var own = engine.State.Units.First(u => u.Controller == PlayerId.P0 && u.RegionId == "earth" && u.Type == UnitTypeId.RailFrigate);
-        Assert.True(engine.TryMove(own.Id, "luna"));
+        var allyShip = engine.State.Units.First(u => u.Controller == PlayerId.P2 && u.Type == UnitTypeId.Destroyer);
+        Assert.False(engine.TryMove(allyShip.Id, "india"));
+        var own = engine.State.Units.First(u => u.Controller == PlayerId.P0 && u.RegionId == "washington" && u.Type == UnitTypeId.Destroyer);
+        Assert.True(engine.TryMove(own.Id, "canada"));
     }
 
     [Fact]
@@ -68,13 +68,13 @@ public class MultiplayerAndTutorialTests
         engine.NewCampaign(GameMode.Tutorial, 2);
         Assert.Equal(GameMode.Tutorial, engine.State.Mode);
         TutorialScript.Notify(engine.State, "continue");
-        TutorialScript.Notify(engine.State, "select_earth");
-        Assert.True(engine.TryQueueBuild(UnitTypeId.IronLegion));
+        TutorialScript.Notify(engine.State, "select_capital");
+        Assert.True(engine.TryQueueBuild(UnitTypeId.Armor));
         engine.EndPhase();
-        Assert.True(engine.TryDeploy("earth", UnitTypeId.IronLegion));
+        Assert.True(engine.TryDeploy("washington", UnitTypeId.Armor));
         engine.State.Phase = TurnPhase.DeployMove;
-        var frigate = engine.State.Units.First(u => u.RegionId == "phobos" && u.Controller == PlayerId.P0);
-        Assert.True(engine.TryMove(frigate.Id, "ceres"));
+        var frigate = engine.State.Units.First(u => u.RegionId == "taiwan" && u.Controller == PlayerId.P0);
+        Assert.True(engine.TryMove(frigate.Id, "southeast_asia"));
         Assert.True(engine.State.TutorialStep >= 5);
     }
 
@@ -83,11 +83,11 @@ public class MultiplayerAndTutorialTests
     {
         var engine = new GameEngine(new SeededRng(5));
         engine.NewCampaign(GameMode.Online, 5, 2);
-        var cmd = new NetCommand { Kind = NetCommandKind.QueueBuild, Unit = UnitTypeId.NeedleSwarm, Player = PlayerId.P0 };
+        var cmd = new NetCommand { Kind = NetCommandKind.QueueBuild, Unit = UnitTypeId.Infantry, Player = PlayerId.P0 };
         Assert.True(NetCommandBus.Apply(engine, cmd));
         var json = NetCommandBus.SerializeState(engine.State);
         var clone = NetCommandBus.DeserializeState(json);
         Assert.Equal(engine.State.Players[0].Credits, clone.Players[0].Credits);
-        Assert.Equal(1, clone.Players[0].PendingDeploy[UnitTypeId.NeedleSwarm]);
+        Assert.Equal(1, clone.Players[0].PendingDeploy[UnitTypeId.Infantry]);
     }
 }

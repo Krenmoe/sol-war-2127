@@ -60,8 +60,10 @@ public static class CombatResolver
         var attackerHits = Fire(state, battle, attackers, attackers, attacking: true, rng);
         var defenderHits = Fire(state, battle, defenders, defenders, attacking: false, rng);
 
-        attackerHits = Math.Max(0, attackerHits - LatticeCount(defenders));
-        defenderHits = Math.Max(0, defenderHits - LatticeCount(attackers));
+        attackerHits = Math.Max(0, attackerHits - BatteryCancel(state, defenders));
+        defenderHits = Math.Max(0, defenderHits - BatteryCancel(state, attackers));
+        attackerHits += HypersonicBonus(state, battle, attackers, attacker: true);
+        defenderHits += HypersonicBonus(state, battle, defenders, attacker: false);
 
         battle.PendingAttackerHits = attackerHits;
         battle.PendingDefenderHits = defenderHits;
@@ -291,8 +293,8 @@ public static class CombatResolver
             // Neutral militia is not used; nothing to disable.
         }
 
-        var lances = Living(state, battle.RegionId, source).Where(u => u.Type == UnitTypeId.CipherLance).ToList();
-        var budget = lances.Sum(l => TechOf(state, l).Researched.Contains(TechId.GhostProtocols) ? 2 : 1);
+        var lances = Living(state, battle.RegionId, source).Where(u => u.Type == UnitTypeId.SpecialForces).ToList();
+        var budget = lances.Sum(l => TechOf(state, l).Researched.Contains(TechId.ElectronicWarfare) ? 2 : 1);
         if (budget <= 0)
         {
             return;
@@ -311,7 +313,7 @@ public static class CombatResolver
                 break;
             }
 
-            var hardened = TechOf(state, unit).Researched.Contains(TechId.HardenedCores);
+            var hardened = TechOf(state, unit).Researched.Contains(TechId.HardenedCommand);
             if (hardened && !unit.HardenedShrugUsed)
             {
                 unit.HardenedShrugUsed = true;
@@ -319,7 +321,7 @@ public static class CombatResolver
                 battle.Log.Add(new CombatLogEntry
                 {
                     Round = battle.Round,
-                    Text = $"{Catalog.Units[unit.Type].Name} shrugged off an intrusion thanks to Hardened Cores."
+                    Text = $"{Catalog.Units[unit.Type].Name} shrugged off suppression thanks to Hardened Command."
                 });
                 continue;
             }
@@ -329,7 +331,7 @@ public static class CombatResolver
             battle.Log.Add(new CombatLogEntry
             {
                 Round = battle.Round,
-                Text = $"{Catalog.Units[unit.Type].Name} was disabled by a Cipher Lance."
+                Text = $"{Catalog.Units[unit.Type].Name} was suppressed by Special Forces."
             });
         }
     }
@@ -393,8 +395,45 @@ public static class CombatResolver
         return hits;
     }
 
-    private static int LatticeCount(List<UnitInstance> units) =>
-        units.Count(u => u.Type == UnitTypeId.AegisLattice && !u.DisabledThisRound);
+    private static int BatteryCancel(GameState state, List<UnitInstance> units) =>
+        units.Where(u => u.Type == UnitTypeId.SamBattery && !u.DisabledThisRound)
+            .Sum(u => TechOf(state, u).Researched.Contains(TechId.DirectedEnergy) ? 2 : 1);
+
+    private static int HypersonicBonus(GameState state, BattleState battle, List<UnitInstance> units, bool attacker)
+    {
+        if (units.Count == 0)
+        {
+            return 0;
+        }
+
+        var ready = units.Any(u => TechOf(state, u).Researched.Contains(TechId.HypersonicGlide));
+        if (!ready)
+        {
+            return 0;
+        }
+
+        if (attacker)
+        {
+            if (battle.AttackerHypersonicUsed)
+            {
+                return 0;
+            }
+
+            battle.AttackerHypersonicUsed = true;
+        }
+        else
+        {
+            if (battle.DefenderHypersonicUsed)
+            {
+                return 0;
+            }
+
+            battle.DefenderHypersonicUsed = true;
+        }
+
+        battle.Log.Add(new CombatLogEntry { Round = battle.Round, Text = "Hypersonic glide strike adds 2 hits." });
+        return 2;
+    }
 
     private static List<UnitInstance> Living(GameState state, string regionId, FactionId owner) =>
         state.Units.Where(u => u.RegionId == regionId && u.Owner == owner).ToList();
