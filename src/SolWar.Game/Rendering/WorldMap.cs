@@ -5,7 +5,7 @@ using SolWar.Core;
 namespace SolWar.Game.Rendering;
 
 /// <summary>
-/// World board. When the uploaded printed map is loaded, territory anchors sit on
+/// World board. When the printed region map is loaded, territory anchors sit on
 /// that artwork. Otherwise the fallback atlas uses an equirectangular projection.
 /// </summary>
 public static class WorldMap
@@ -14,8 +14,8 @@ public static class WorldMap
     public const int Top = 152;
     public const int Width = 1216;
     public const int Height = 684;
-    public const int BoardPixelsW = 1344;
-    public const int BoardPixelsH = 756;
+    public static int BoardPixelsW { get; private set; } = 2688;
+    public static int BoardPixelsH { get; private set; } = 1512;
 
     public static Vector2 Project(float lat, float lon)
     {
@@ -28,6 +28,10 @@ public static class WorldMap
     public static Vector2 Focus { get; private set; } = new(Left + Width / 2f, Top + Height / 2f);
     public static MapAtlas? Atlas { get; set; }
     public static Texture2D? Board { get; set; }
+    private static byte[]? _regionMask;
+    private static string[] _regionNames = [];
+    private static int _regionMaskW;
+    private static int _regionMaskH;
 
     public static Vector2 MapCenter => new(Left + Width / 2f, Top + Height / 2f);
 
@@ -59,6 +63,20 @@ public static class WorldMap
             return null;
         }
 
+        if (_regionMask is not null && _regionNames.Length > 0)
+        {
+            var world = ToWorld(screen);
+            var u = (world.X - Left) / Width;
+            var v = (world.Y - Top) / Height;
+            var x = Math.Clamp((int)(u * _regionMaskW), 0, _regionMaskW - 1);
+            var y = Math.Clamp((int)(v * _regionMaskH), 0, _regionMaskH - 1);
+            var idx = _regionMask[y * _regionMaskW + x];
+            if (idx > 0 && idx <= _regionNames.Length)
+            {
+                return _regionNames[idx - 1];
+            }
+        }
+
         string? best = null;
         var bestD = float.MaxValue;
         foreach (var region in Catalog.Regions)
@@ -77,6 +95,60 @@ public static class WorldMap
         }
 
         return best;
+    }
+
+    public static void LoadBoardMeta(string mapDir, GraphicsDevice gd)
+    {
+        var anchorsPath = Path.Combine(mapDir, "anchors.json");
+        if (File.Exists(anchorsPath))
+        {
+            using var doc = System.Text.Json.JsonDocument.Parse(File.ReadAllText(anchorsPath));
+            var root = doc.RootElement;
+            if (root.TryGetProperty("width", out var width))
+            {
+                BoardPixelsW = width.GetInt32();
+            }
+
+            if (root.TryGetProperty("height", out var height))
+            {
+                BoardPixelsH = height.GetInt32();
+            }
+
+            if (root.TryGetProperty("regions", out var regions))
+            {
+                _regionNames = regions.EnumerateArray().Select(e => e.GetString() ?? "").ToArray();
+            }
+
+            if (root.TryGetProperty("anchors", out var anchors))
+            {
+                foreach (var item in anchors.EnumerateObject())
+                {
+                    var xy = item.Value.EnumerateArray().Select(e => e.GetSingle()).ToArray();
+                    if (xy.Length >= 2)
+                    {
+                        BoardAnchors[item.Name] = new Vector2(xy[0], xy[1]);
+                    }
+                }
+            }
+        }
+
+        var maskPath = Path.Combine(mapDir, "board_regions.png");
+        if (!File.Exists(maskPath))
+        {
+            return;
+        }
+
+        using var stream = File.OpenRead(maskPath);
+        using var tex = Texture2D.FromStream(gd, stream);
+        var pixels = new Color[tex.Width * tex.Height];
+        tex.GetData(pixels);
+        _regionMaskW = tex.Width;
+        _regionMaskH = tex.Height;
+        _regionMask = new byte[pixels.Length];
+        for (var i = 0; i < pixels.Length; i++)
+        {
+            _regionMask[i] = pixels[i].R;
+        }
     }
 
     public static Vector2 Project(RegionDef region)
@@ -184,38 +256,38 @@ public static class WorldMap
 
     private static readonly Dictionary<string, Vector2> BoardAnchors = new(StringComparer.Ordinal)
     {
-        ["washington"] = new(98, 248),
-        ["canada"] = new(78, 168),
-        ["mexico"] = new(62, 378),
-        ["latin_america"] = new(248, 508),
-        ["north_atlantic"] = new(292, 286),
-        ["united_kingdom"] = new(500, 208),
-        ["north_sea"] = new(532, 164),
-        ["scandinavia"] = new(556, 126),
-        ["western_europe"] = new(512, 256),
-        ["eastern_nato"] = new(568, 230),
-        ["belarus"] = new(612, 214),
-        ["mediterranean"] = new(546, 318),
-        ["west_africa"] = new(500, 458),
-        ["east_africa"] = new(624, 528),
-        ["middle_east"] = new(654, 366),
-        ["iran"] = new(700, 318),
-        ["russia_west"] = new(728, 166),
-        ["russia_east"] = new(1004, 116),
-        ["central_asia"] = new(778, 246),
-        ["pakistan"] = new(756, 334),
-        ["india"] = new(804, 394),
-        ["beijing"] = new(888, 308),
-        ["north_korea"] = new(948, 264),
-        ["south_korea"] = new(952, 290),
-        ["japan"] = new(1008, 300),
-        ["taiwan"] = new(968, 338),
-        ["philippines"] = new(990, 430),
-        ["southeast_asia"] = new(928, 400),
-        ["australia"] = new(1044, 616),
-        ["north_pacific"] = new(1184, 278),
-        ["south_pacific"] = new(1172, 502),
-        ["indian_ocean"] = new(802, 528)
+        ["washington"] = new(637, 529),
+        ["canada"] = new(651, 367),
+        ["mexico"] = new(603, 681),
+        ["latin_america"] = new(925, 1035),
+        ["north_atlantic"] = new(1041, 544),
+        ["united_kingdom"] = new(1312, 385),
+        ["north_sea"] = new(1365, 362),
+        ["scandinavia"] = new(1455, 274),
+        ["western_europe"] = new(1372, 488),
+        ["eastern_nato"] = new(1518, 435),
+        ["belarus"] = new(1545, 391),
+        ["mediterranean"] = new(1459, 563),
+        ["west_africa"] = new(1393, 780),
+        ["east_africa"] = new(1570, 939),
+        ["middle_east"] = new(1656, 637),
+        ["iran"] = new(1734, 597),
+        ["russia_west"] = new(1742, 318),
+        ["russia_east"] = new(2209, 308),
+        ["central_asia"] = new(1896, 462),
+        ["pakistan"] = new(1832, 605),
+        ["india"] = new(1922, 693),
+        ["beijing"] = new(2093, 573),
+        ["north_korea"] = new(2260, 523),
+        ["south_korea"] = new(2265, 560),
+        ["japan"] = new(2334, 549),
+        ["taiwan"] = new(2215, 683),
+        ["philippines"] = new(2229, 803),
+        ["southeast_asia"] = new(2113, 832),
+        ["australia"] = new(2310, 1163),
+        ["north_pacific"] = new(2483, 622),
+        ["south_pacific"] = new(2555, 1094),
+        ["indian_ocean"] = new(1906, 1094)
     };
 
     private static void DrawBoard(DrawUtil d)

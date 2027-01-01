@@ -32,6 +32,8 @@
   <ItemGroup>
     <None Include="Content\Map\countries.geojson" CopyToOutputDirectory="PreserveNewest" Link="Content\Map\countries.geojson" />
     <None Include="Content\Map\board.png" CopyToOutputDirectory="PreserveNewest" Link="Content\Map\board.png" />
+    <None Include="Content\Map\board_regions.png" CopyToOutputDirectory="PreserveNewest" Link="Content\Map\board_regions.png" />
+    <None Include="Content\Map\anchors.json" CopyToOutputDirectory="PreserveNewest" Link="Content\Map\anchors.json" />
     <None Include="Content\Pieces\*.png" CopyToOutputDirectory="PreserveNewest" Link="Content\Pieces\%(Filename)%(Extension)" />
   </ItemGroup>
 </Project>

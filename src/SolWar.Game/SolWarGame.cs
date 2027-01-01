@@ -125,6 +125,10 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         {
             WorldMap.Atlas = MapAtlas.Load(GraphicsDevice);
         }
+        else
+        {
+            WorldMap.LoadBoardMeta(ResolveMapDir(), GraphicsDevice);
+        }
 
         ShipArt.Load(GraphicsDevice);
         WorldMap.ResetCamera();
@@ -1494,21 +1498,20 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
     private Texture2D? LoadBoard()
     {
+        var dir = ResolveMapDir();
+        var path = Path.Combine(dir, "board.png");
+        return File.Exists(path) ? LoadPng(path) : null;
+    }
+
+    private static string ResolveMapDir()
+    {
         string[] candidates =
         [
-            Path.Combine(AppContext.BaseDirectory, "Content", "Map", "board.png"),
-            Path.Combine(Directory.GetCurrentDirectory(), "Content", "Map", "board.png"),
-            Path.Combine(Directory.GetCurrentDirectory(), "src", "SolWar.Game", "Content", "Map", "board.png")
+            Path.Combine(AppContext.BaseDirectory, "Content", "Map"),
+            Path.Combine(Directory.GetCurrentDirectory(), "Content", "Map"),
+            Path.Combine(Directory.GetCurrentDirectory(), "src", "SolWar.Game", "Content", "Map")
         ];
-        foreach (var path in candidates)
-        {
-            if (File.Exists(path))
-            {
-                return LoadPng(path);
-            }
-        }
-
-        return null;
+        return candidates.FirstOrDefault(Directory.Exists) ?? candidates[0];
     }
 
     private Texture2D LoadPng(string path)

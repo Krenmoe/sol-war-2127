@@ -1,0 +1,168 @@
+{
+  "width": 2688,
+  "height": 1512,
+  "regions": [
+    "washington",
+    "canada",
+    "mexico",
+    "latin_america",
+    "united_kingdom",
+    "scandinavia",
+    "western_europe",
+    "eastern_nato",
+    "belarus",
+    "west_africa",
+    "east_africa",
+    "middle_east",
+    "iran",
+    "russia_west",
+    "russia_east",
+    "central_asia",
+    "pakistan",
+    "india",
+    "beijing",
+    "north_korea",
+    "south_korea",
+    "japan",
+    "taiwan",
+    "philippines",
+    "southeast_asia",
+    "australia",
+    "north_atlantic",
+    "north_sea",
+    "mediterranean",
+    "north_pacific",
+    "south_pacific",
+    "indian_ocean"
+  ],
+  "anchors": {
+    "washington": [
+      637,
+      529
+    ],
+    "canada": [
+      651,
+      367
+    ],
+    "mexico": [
+      603,
+      681
+    ],
+    "latin_america": [
+      925,
+      1035
+    ],
+    "united_kingdom": [
+      1312,
+      385
+    ],
+    "scandinavia": [
+      1455,
+      274
+    ],
+    "western_europe": [
+      1372,
+      488
+    ],
+    "eastern_nato": [
+      1518,
+      435
+    ],
+    "belarus": [
+      1545,
+      391
+    ],
+    "west_africa": [
+      1393,
+      780
+    ],
+    "east_africa": [
+      1570,
+      939
+    ],
+    "middle_east": [
+      1656,
+      637
+    ],
+    "iran": [
+      1734,
+      597
+    ],
+    "russia_west": [
+      1742,
+      318
+    ],
+    "russia_east": [
+      2209,
+      308
+    ],
+    "central_asia": [
+      1896,
+      462
+    ],
+    "pakistan": [
+      1832,
+      605
+    ],
+    "india": [
+      1922,
+      693
+    ],
+    "beijing": [
+      2093,
+      573
+    ],
+    "north_korea": [
+      2260,
+      523
+    ],
+    "south_korea": [
+      2265,
+      560
+    ],
+    "japan": [
+      2334,
+      549
+    ],
+    "taiwan": [
+      2215,
+      683
+    ],
+    "philippines": [
+      2229,
+      803
+    ],
+    "southeast_asia": [
+      2113,
+      832
+    ],
+    "australia": [
+      2310,
+      1163
+    ],
+    "north_atlantic": [
+      1041,
+      544
+    ],
+    "north_sea": [
+      1365,
+      362
+    ],
+    "mediterranean": [
+      1459,
+      563
+    ],
+    "north_pacific": [
+      2483,
+      622
+    ],
+    "south_pacific": [
+      2555,
+      1094
+    ],
+    "indian_ocean": [
+      1906,
+      1094
+    ]
+  }
+}
