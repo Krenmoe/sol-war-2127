@@ -1,11 +1,11 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using SolWar.Core;
 
 namespace SolWar.Game.Rendering;
 
 /// <summary>
-/// Original top-down miniatures inspired by tabletop sculpt language.
-/// No third-party logos, emblems, or copied sculpts.
+/// Tabletop miniatures cropped from the uploaded piece sheet.
 /// </summary>
 public static class ShipArt
 {
@@ -23,9 +23,61 @@ public static class ShipArt
         _ => new Color(176, 164, 132, 90)
     };
 
-    public static void DrawUnit(DrawUtil d, UnitTypeId type, Vector2 pos, float scale, Color color, float facing, float time, bool hitFlash)
+    private static readonly Dictionary<string, Texture2D> Sprites = new(StringComparer.Ordinal);
+
+    public static void Load(GraphicsDevice gd)
     {
-        var c = hitFlash ? Color.White : color;
+        var dir = ResolvePieceDir();
+        if (dir is null)
+        {
+            return;
+        }
+
+        foreach (var path in Directory.GetFiles(dir, "*.png"))
+        {
+            using var stream = File.OpenRead(path);
+            Sprites[Path.GetFileNameWithoutExtension(path)] = Texture2D.FromStream(gd, stream);
+        }
+    }
+
+    private static string? ResolvePieceDir()
+    {
+        string[] candidates =
+        [
+            Path.Combine(AppContext.BaseDirectory, "Content", "Pieces"),
+            Path.Combine(Directory.GetCurrentDirectory(), "Content", "Pieces"),
+            Path.Combine(Directory.GetCurrentDirectory(), "src", "SolWar.Game", "Content", "Pieces")
+        ];
+        return candidates.FirstOrDefault(Directory.Exists);
+    }
+
+    public static Rectangle DrawUnit(DrawUtil d, UnitTypeId type, Vector2 pos, float scale, FactionId owner, float facing, float time, bool hitFlash)
+    {
+        var sprite = SpriteFor(type, owner);
+        if (sprite is not null)
+        {
+            var maxH = 28f * scale;
+            var maxW = 36f * scale;
+            var aspect = sprite.Width / (float)Math.Max(1, sprite.Height);
+            float h, w;
+            if (aspect > maxW / maxH)
+            {
+                w = maxW;
+                h = w / aspect;
+            }
+            else
+            {
+                h = maxH;
+                w = h * aspect;
+            }
+
+            var dest = new Rectangle((int)(pos.X - w / 2f), (int)(pos.Y - h / 2f), Math.Max(8, (int)w), Math.Max(8, (int)h));
+            d.FillCircle(pos + new Vector2(1.2f * scale, h * 0.28f), Math.Max(4f, w * 0.28f), new Color(18, 14, 10, 90));
+            d.Batch.Draw(sprite, dest, hitFlash ? Color.White : Color.White);
+            return dest;
+        }
+
+        var c = hitFlash ? Color.White : FactionColor(owner);
         Shadow(d, pos, scale);
         Base(d, pos, scale, c);
         switch (type)
@@ -79,6 +131,33 @@ public static class ShipArt
                 DrawShuttle(d, pos, scale, c, facing);
                 break;
         }
+
+        var fallback = 18f * scale;
+        return new Rectangle((int)(pos.X - fallback), (int)(pos.Y - fallback), Math.Max(8, (int)(fallback * 2f)), Math.Max(8, (int)(fallback * 2f)));
+    }
+
+    public static Texture2D? SpriteFor(UnitTypeId type, FactionId owner)
+    {
+        var axis = owner == FactionId.Axis;
+        var key = type switch
+        {
+            UnitTypeId.Infantry => axis ? "inf_a" : "inf_m",
+            UnitTypeId.Armor => axis ? "tank_a" : "tank_m",
+            UnitTypeId.Artillery => axis ? "arty_a" : "arty_m",
+            UnitTypeId.SamBattery => axis ? "sam_a" : "sam_m",
+            UnitTypeId.CombatRobot => axis ? "robot_a" : "robot",
+            UnitTypeId.Fighter => axis ? "fighter_a" : "fighter_m",
+            UnitTypeId.Bomber => axis ? "bomber_a" : "bomber_m",
+            UnitTypeId.DroneSwarm => axis ? "airdrone_a" : "airdrone",
+            UnitTypeId.Destroyer or UnitTypeId.Battleship => axis ? "destroyer_a" : "destroyer_m",
+            UnitTypeId.Carrier => axis ? "carrier_a" : "carrier",
+            UnitTypeId.Submarine => axis ? "sub_a" : "sub_m",
+            UnitTypeId.Satellite => axis ? "satellite_a" : "satellite",
+            UnitTypeId.OrbitalPlatform => axis ? "platform_a" : "platform",
+            UnitTypeId.SpaceFighter => axis ? "spacefighter_a" : "spacefighter",
+            _ => axis ? "shuttle_a" : "shuttle"
+        };
+        return Sprites.GetValueOrDefault(key);
     }
 
     public static void Shield(DrawUtil d, Vector2 pos, float radius, Color color, float time)

@@ -33,7 +33,9 @@ dotnet run --project src/SolWar.Game/SolWar.Game.csproj
 
 ## Board
 
-The map is an original printed board: faction-colored territories, names and income printed on each space, numbered sea zones, and capital stars. It uses Natural Earth coastlines. There is no third-party logo or title art. Click a territory, sea zone, or orbit to zoom in. Esc, the World button, or the mouse wheel returns to the full board.
+The board uses the uploaded world map, with the Axis and Allies logo covered. Pieces are cropped from the uploaded miniature sheet. A stack of the same piece type is one sculpt with a number on it. Click a territory, sea zone, or orbit to zoom in. Esc, the World button, or the mouse wheel returns to the full board.
+
+Rebuild those assets with `python3 tools/prepare_board.py` and `python3 tools/extract_pieces.py`.
 
 ## Domains and movement
 

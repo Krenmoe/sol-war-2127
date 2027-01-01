@@ -120,7 +120,13 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         _draw = new DrawUtil(GraphicsDevice, _spriteBatch, font, bold, title);
         _stars = new Starfield();
         RecreateTargets();
-        WorldMap.Atlas = MapAtlas.Load(GraphicsDevice);
+        WorldMap.Board = LoadBoard();
+        if (WorldMap.Board is null)
+        {
+            WorldMap.Atlas = MapAtlas.Load(GraphicsDevice);
+        }
+
+        ShipArt.Load(GraphicsDevice);
         WorldMap.ResetCamera();
         if (_capturePath is not null)
         {
@@ -646,7 +652,11 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     private void DrawMap()
     {
         DrawTopBar();
-        WorldMap.Atlas?.RefreshOwners(GraphicsDevice, _engine.State);
+        if (WorldMap.Board is null)
+        {
+            WorldMap.Atlas?.RefreshOwners(GraphicsDevice, _engine.State);
+        }
+
         WorldMap.Draw(_draw);
         DrawLegalHighlights();
         foreach (var def in Catalog.Regions)
@@ -723,7 +733,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
             pos += shake;
             var facing = unit.Owner == battle.Attacker ? 0 : MathF.PI;
-            ShipArt.DrawUnit(_draw, unit.Type, pos, 2.6f * _cuts.Zoom(), ShipArt.FactionColor(unit.Owner), facing, _time, false);
+            ShipArt.DrawUnit(_draw, unit.Type, pos, 3.4f * _cuts.Zoom(), unit.Owner, facing, _time, false);
             if (unit.DisabledThisRound)
             {
                 _draw.Text("OFFLINE", pos + new Vector2(-28, 26), Color.MediumPurple);
@@ -838,6 +848,11 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             _draw.Circle(p, 14f * Math.Max(1f, WorldMap.Zoom * 0.4f), contested ? new Color(120, 48, 36) : new Color(236, 226, 200), 24, 2f);
         }
 
+        if (WorldMap.Board is not null && def.Kind != RegionKind.Orbit)
+        {
+            return;
+        }
+
         if (def.Kind == RegionKind.Orbit)
         {
             var orbitLabel = $"{def.Name} {def.Income}";
@@ -904,54 +919,62 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     private void DrawBoardPieces()
     {
         var zoomed = WorldMap.Zoom > 1.4f;
-        foreach (var group in _engine.State.Units.GroupBy(u => (u.RegionId, u.Owner, u.Type)))
+        foreach (var regionGroup in _engine.State.Units.GroupBy(u => u.RegionId))
         {
-            var def = Catalog.RegionById[group.Key.RegionId];
-            var origin = RegionScreen(group.Key.RegionId);
+            var def = Catalog.RegionById[regionGroup.Key];
+            var origin = RegionScreen(regionGroup.Key);
             if (def.Kind != RegionKind.Orbit && !WorldMap.MapBounds.Contains(origin))
             {
                 continue;
             }
 
-            var list = group.OrderBy(u => u.Id).ToList();
-            if (!zoomed)
+            var stacks = regionGroup
+                .GroupBy(u => (u.Owner, u.Type))
+                .OrderBy(g => g.Key.Owner)
+                .ThenBy(g => g.Key.Type)
+                .ToList();
+
+            var scale = zoomed ? 2.35f : 1.12f;
+            var colStep = zoomed ? 78f : 34f;
+            var rowStep = zoomed ? 62f : 28f;
+            var cols = Math.Min(zoomed ? 4 : 3, stacks.Count);
+            var rows = (stacks.Count + cols - 1) / cols;
+            for (var i = 0; i < stacks.Count; i++)
             {
-                ShipArt.DrawUnit(_draw, list[0].Type, origin + new Vector2(-8, 16), 1.15f, ShipArt.FactionColor(list[0].Owner), 0, _time, false);
-                if (list.Count > 1)
+                var list = stacks[i].OrderBy(u => u.Id).ToList();
+                var col = i % cols;
+                var row = i / cols;
+                var pos = origin + new Vector2((col - (cols - 1) / 2f) * colStep, (row - (rows - 1) / 2f) * rowStep);
+                if (_dragUnit is not null && list.Any(u => _selectedUnits.Contains(u.Id)))
                 {
-                    DrawCountChip(origin + new Vector2(8, 8), list.Count);
+                    pos = _dragPos;
                 }
 
-                continue;
-            }
-
-            var scale = 3.5f;
-            for (var i = 0; i < list.Count; i++)
-            {
-                var unit = list[i];
-                var col = i % 5;
-                var row = i / 5;
-                var pos = origin + new Vector2(-70 + col * 38, 8 + row * 34);
-                if (_dragUnit is not null && _selectedUnits.Contains(unit.Id))
-                {
-                    pos = _dragPos + new Vector2(i * 10, 0);
-                }
-
-                ShipArt.DrawUnit(_draw, unit.Type, pos, scale, ShipArt.FactionColor(unit.Owner), 0, _time, false);
-            }
-
-            if (list.Count > 1)
-            {
-                DrawCountChip(origin + new Vector2(52, -8), list.Count);
+                var dest = ShipArt.DrawUnit(_draw, list[0].Type, pos, scale, list[0].Owner, 0, _time, false);
+                DrawStackNumber(dest, list.Count, list[0].Owner, zoomed);
             }
         }
     }
 
-    private void DrawCountChip(Vector2 chip, int count)
+    private void DrawStackNumber(Rectangle dest, int count, FactionId owner, bool zoomed)
     {
-        _draw.Fill((int)chip.X, (int)chip.Y, 18, 14, new Color(236, 226, 200));
-        _draw.Rect(new Rectangle((int)chip.X, (int)chip.Y, 18, 14), new Color(60, 48, 32));
-        _draw.Text(count.ToString(), chip + new Vector2(4, -2), new Color(40, 32, 24));
+        if (count <= 1)
+        {
+            return;
+        }
+
+        var label = count.ToString();
+        var size = zoomed ? 22 : 16;
+        if (count >= 10)
+        {
+            size += 4;
+        }
+
+        var badge = new Rectangle(dest.Right - size + 2, dest.Bottom - size + 1, size, size);
+        var center = new Vector2(badge.X + badge.Width / 2f, badge.Y + badge.Height / 2f);
+        _draw.FillCircle(center, size / 2f, new Color(236, 226, 200));
+        _draw.Circle(center, size / 2f, ShipArt.FactionColor(owner), 18, 1.6f);
+        _draw.TextCentered(label, badge, new Color(28, 22, 16), bold: true);
     }
 
     private static string ShortName(string name) => name.Length <= 12 ? name : name[..11] + ".";
@@ -1023,9 +1046,10 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             var hover = r.Contains(_vmouse);
             _draw.Fill(r, hover ? new Color(40, 36, 24) : new Color(20, 22, 32));
             _draw.Rect(r, _buildPick == u.Id ? Color.Gold : new Color(70, 70, 80));
-            _draw.Text($"{u.ShortName}  {u.Cost}cr", new Vector2(x + 8, y + 4), Color.White, true);
+            ShipArt.DrawUnit(_draw, u.Id, new Vector2(x + 18, y + 22), 0.85f, _engine.State.ActiveFaction, 0, _time, false);
+            _draw.Text($"{u.ShortName}  {u.Cost}cr", new Vector2(x + 36, y + 4), Color.White, true);
             var queued = _engine.Active.PendingDeploy.GetValueOrDefault(u.Id);
-            _draw.Text($"A{u.Attack} D{u.Defense}  q{queued}", new Vector2(x + 8, y + 22), new Color(180, 190, 200));
+            _draw.Text($"A{u.Attack} D{u.Defense}  q{queued}", new Vector2(x + 36, y + 22), new Color(180, 190, 200));
         }
 
         var tx = 36;
@@ -1468,6 +1492,31 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         }
     }
 
+    private Texture2D? LoadBoard()
+    {
+        string[] candidates =
+        [
+            Path.Combine(AppContext.BaseDirectory, "Content", "Map", "board.png"),
+            Path.Combine(Directory.GetCurrentDirectory(), "Content", "Map", "board.png"),
+            Path.Combine(Directory.GetCurrentDirectory(), "src", "SolWar.Game", "Content", "Map", "board.png")
+        ];
+        foreach (var path in candidates)
+        {
+            if (File.Exists(path))
+            {
+                return LoadPng(path);
+            }
+        }
+
+        return null;
+    }
+
+    private Texture2D LoadPng(string path)
+    {
+        using var stream = File.OpenRead(path);
+        return Texture2D.FromStream(GraphicsDevice, stream);
+    }
+
     private void SaveCapture(string path)
     {
         var dir = Path.GetDirectoryName(path);
@@ -1505,6 +1554,11 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         if (!WorldMap.MapBounds.Contains(p))
         {
             return null;
+        }
+
+        if (WorldMap.Board is not null)
+        {
+            return WorldMap.HitBoard(screen);
         }
 
         return WorldMap.Atlas?.RegionAtWorld(WorldMap.ToWorld(screen));

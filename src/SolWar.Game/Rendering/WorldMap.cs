@@ -1,18 +1,21 @@
 using Microsoft.Xna.Framework;
+using Microsoft.Xna.Framework.Graphics;
 using SolWar.Core;
 
 namespace SolWar.Game.Rendering;
 
 /// <summary>
-/// Equirectangular world board. Continent outlines are simplified geographic polygons
-/// so territories sit on a real-world map rather than a stylized star chart.
+/// World board. When the uploaded printed map is loaded, territory anchors sit on
+/// that artwork. Otherwise the fallback atlas uses an equirectangular projection.
 /// </summary>
 public static class WorldMap
 {
-    public const int Left = 58;
-    public const int Top = 168;
-    public const int Width = 1388;
-    public const int Height = 640;
+    public const int Left = 132;
+    public const int Top = 152;
+    public const int Width = 1216;
+    public const int Height = 684;
+    public const int BoardPixelsW = 1344;
+    public const int BoardPixelsH = 756;
 
     public static Vector2 Project(float lat, float lon)
     {
@@ -24,17 +27,57 @@ public static class WorldMap
     public static float Zoom { get; private set; } = 1f;
     public static Vector2 Focus { get; private set; } = new(Left + Width / 2f, Top + Height / 2f);
     public static MapAtlas? Atlas { get; set; }
+    public static Texture2D? Board { get; set; }
 
     public static Vector2 MapCenter => new(Left + Width / 2f, Top + Height / 2f);
 
     public static Rectangle MapBounds => new(Left, Top, Width, Height);
 
-    public static Vector2 WorldPoint(RegionDef region) =>
-        region.Kind == RegionKind.Orbit
-            ? OrbitSlot(region.Id)
-            : region.Lat != 0 || region.Lon != 0
-                ? Project(region.Lat, region.Lon)
-                : new Vector2(Left + region.MapX * Width, Top + region.MapY * Height);
+    public static Vector2 WorldPoint(RegionDef region)
+    {
+        if (region.Kind == RegionKind.Orbit)
+        {
+            return OrbitSlot(region.Id);
+        }
+
+        if (Board is not null && BoardAnchors.TryGetValue(region.Id, out var px))
+        {
+            return new Vector2(
+                Left + px.X / BoardPixelsW * Width,
+                Top + px.Y / BoardPixelsH * Height);
+        }
+
+        return region.Lat != 0 || region.Lon != 0
+            ? Project(region.Lat, region.Lon)
+            : new Vector2(Left + region.MapX * Width, Top + region.MapY * Height);
+    }
+
+    public static string? HitBoard(Vector2 screen)
+    {
+        if (!MapBounds.Contains(screen))
+        {
+            return null;
+        }
+
+        string? best = null;
+        var bestD = float.MaxValue;
+        foreach (var region in Catalog.Regions)
+        {
+            if (region.Kind == RegionKind.Orbit)
+            {
+                continue;
+            }
+
+            var d = Vector2.DistanceSquared(Project(region), screen);
+            if (d < bestD)
+            {
+                bestD = d;
+                best = region.Id;
+            }
+        }
+
+        return best;
+    }
 
     public static Vector2 Project(RegionDef region)
     {
@@ -91,23 +134,31 @@ public static class WorldMap
 
     public static Vector2 OrbitSlot(string id) => id switch
     {
-        "lunar" => new Vector2(752, 112),
-        "geo_west" => new Vector2(300, 112),
-        "geo_east" => new Vector2(1200, 112),
-        "leo_americas" => new Vector2(170, 146),
-        "leo_atlantic" => new Vector2(430, 146),
-        "leo_europe" => new Vector2(700, 146),
-        "leo_asia" => new Vector2(980, 146),
-        "leo_pacific" => new Vector2(1280, 146),
-        _ => new Vector2(752, 108)
+        "lunar" => new Vector2(740, 108),
+        "geo_west" => new Vector2(280, 108),
+        "geo_east" => new Vector2(1200, 108),
+        "leo_americas" => new Vector2(150, 136),
+        "leo_atlantic" => new Vector2(420, 136),
+        "leo_europe" => new Vector2(700, 136),
+        "leo_asia" => new Vector2(980, 136),
+        "leo_pacific" => new Vector2(1280, 136),
+        _ => new Vector2(740, 108)
     };
 
     public static void Draw(DrawUtil d)
     {
-        d.Fill(0, 78, 1480, 770, new Color(58, 48, 38));
-        d.Fill(18, 88, 1444, 742, new Color(214, 204, 180));
-        DrawLinen(d);
-        if (Atlas is not null)
+        d.Fill(0, 78, 1480, 1002, new Color(28, 32, 40));
+        if (Board is null)
+        {
+            d.Fill(18, 88, 1444, 742, new Color(214, 204, 180));
+            DrawLinen(d);
+        }
+
+        if (Board is not null)
+        {
+            DrawBoard(d);
+        }
+        else if (Atlas is not null)
         {
             DrawAtlas(d);
         }
@@ -122,33 +173,78 @@ public static class WorldMap
         }
 
         d.Rect(new Rectangle(Left, Top, Width, Height), new Color(62, 50, 38), 2);
-        d.Fill(28, 96, 1424, 64, new Color(198, 188, 168));
-        d.Rect(new Rectangle(28, 96, 1424, 64), new Color(78, 62, 44), 1);
-        d.Text("ORBITAL BAND", new Vector2(40, 98), new Color(78, 62, 44), true);
+        d.Fill(28, 90, 1424, 62, new Color(198, 188, 168));
+        d.Rect(new Rectangle(28, 90, 1424, 62), new Color(78, 62, 44), 1);
+        d.Text("ORBITAL BAND", new Vector2(40, 94), new Color(78, 62, 44), true);
         if (Zoom > 1.05f)
         {
-            d.Text("Esc or World returns to the full board", new Vector2(1080, 100), new Color(78, 62, 44));
+            d.Text("Esc or World returns to the full board", new Vector2(1080, 96), new Color(78, 62, 44));
         }
+    }
+
+    private static readonly Dictionary<string, Vector2> BoardAnchors = new(StringComparer.Ordinal)
+    {
+        ["washington"] = new(98, 248),
+        ["canada"] = new(78, 168),
+        ["mexico"] = new(62, 378),
+        ["latin_america"] = new(248, 508),
+        ["north_atlantic"] = new(292, 286),
+        ["united_kingdom"] = new(500, 208),
+        ["north_sea"] = new(532, 164),
+        ["scandinavia"] = new(556, 126),
+        ["western_europe"] = new(512, 256),
+        ["eastern_nato"] = new(568, 230),
+        ["belarus"] = new(612, 214),
+        ["mediterranean"] = new(546, 318),
+        ["west_africa"] = new(500, 458),
+        ["east_africa"] = new(624, 528),
+        ["middle_east"] = new(654, 366),
+        ["iran"] = new(700, 318),
+        ["russia_west"] = new(728, 166),
+        ["russia_east"] = new(1004, 116),
+        ["central_asia"] = new(778, 246),
+        ["pakistan"] = new(756, 334),
+        ["india"] = new(804, 394),
+        ["beijing"] = new(888, 308),
+        ["north_korea"] = new(948, 264),
+        ["south_korea"] = new(952, 290),
+        ["japan"] = new(1008, 300),
+        ["taiwan"] = new(968, 338),
+        ["philippines"] = new(990, 430),
+        ["southeast_asia"] = new(928, 400),
+        ["australia"] = new(1044, 616),
+        ["north_pacific"] = new(1184, 278),
+        ["south_pacific"] = new(1172, 502),
+        ["indian_ocean"] = new(802, 528)
+    };
+
+    private static void DrawBoard(DrawUtil d)
+    {
+        DrawTexture(d, Board!);
     }
 
     private static void DrawAtlas(DrawUtil d)
     {
-        var tex = Atlas!.Texture;
+        DrawTexture(d, Atlas!.Texture);
+    }
+
+    private static void DrawTexture(DrawUtil d, Texture2D tex)
+    {
         var halfW = Width / (2f * Zoom);
         var halfH = Height / (2f * Zoom);
-        var srcX = (Focus.X - halfW - Left) / Width * MapAtlas.TexW;
-        var srcY = (Focus.Y - halfH - Top) / Height * MapAtlas.TexH;
-        var srcW = Width / Zoom / Width * MapAtlas.TexW;
-        var srcH = Height / Zoom / Height * MapAtlas.TexH;
+        var srcX = (Focus.X - halfW - Left) / Width * tex.Width;
+        var srcY = (Focus.Y - halfH - Top) / Height * tex.Height;
+        var srcW = tex.Width / Zoom;
+        var srcH = tex.Height / Zoom;
         var src = new Rectangle(
             (int)MathF.Floor(srcX),
             (int)MathF.Floor(srcY),
             Math.Max(1, (int)MathF.Ceiling(srcW)),
             Math.Max(1, (int)MathF.Ceiling(srcH)));
-        src.X = Math.Clamp(src.X, 0, MapAtlas.TexW - 1);
-        src.Y = Math.Clamp(src.Y, 0, MapAtlas.TexH - 1);
-        src.Width = Math.Min(src.Width, MapAtlas.TexW - src.X);
-        src.Height = Math.Min(src.Height, MapAtlas.TexH - src.Y);
+        src.X = Math.Clamp(src.X, 0, tex.Width - 1);
+        src.Y = Math.Clamp(src.Y, 0, tex.Height - 1);
+        src.Width = Math.Min(src.Width, tex.Width - src.X);
+        src.Height = Math.Min(src.Height, tex.Height - src.Y);
         d.Batch.Draw(tex, MapBounds, src, Color.White);
     }
 
