@@ -2,9 +2,10 @@ namespace SolWar.Core;
 
 public static class CampaignSetup
 {
-    public static GameState CreateNew(GameMode mode, int seed, int playerCount = 2)
+    public static GameState CreateNew(GameMode mode, int seed, int playerCount = 2, int aiDifficulty = 5)
     {
         playerCount = Math.Clamp(playerCount, 2, 4);
+        aiDifficulty = Math.Clamp(aiDifficulty, 1, 10);
         if (mode is GameMode.SinglePlayer or GameMode.Tutorial)
         {
             playerCount = 2;
@@ -16,17 +17,19 @@ public static class CampaignSetup
             Seed = seed,
             TurnNumber = 1,
             PlayerCount = playerCount,
+            AiDifficulty = aiDifficulty,
             ActivePlayer = PlayerId.P0,
-            ActiveFaction = FactionId.Concord,
+            ActiveFaction = FactionId.Maritime,
             Phase = TurnPhase.ResearchBuild,
-            StatusMessage = "Terran Concord: Research and Build.",
-            Version = 2
+            StatusMessage = "Maritime Alliance: Research and Build.",
+            CampaignName = "World War 2027",
+            Version = 3
         };
 
-        state.Factions[FactionId.Concord] = new FactionState { Id = FactionId.Concord, Credits = 0, IsHuman = true };
-        state.Factions[FactionId.Combine] = new FactionState
+        state.Factions[FactionId.Maritime] = new FactionState { Id = FactionId.Maritime, Credits = 0, IsHuman = true };
+        state.Factions[FactionId.Axis] = new FactionState
         {
-            Id = FactionId.Combine,
+            Id = FactionId.Axis,
             Credits = 0,
             IsHuman = mode is GameMode.Hotseat or GameMode.Online
         };
@@ -40,6 +43,7 @@ public static class CampaignSetup
 
         AssignTerritory(state, playerCount);
         PlaceStartingUnits(state);
+        ApplyDifficultyOpening(state);
         ResetMoves(state, PlayerId.P0);
         if (mode == GameMode.Tutorial)
         {
@@ -49,14 +53,17 @@ public static class CampaignSetup
         return state;
     }
 
-    public static readonly string[] ConcordStartRegions =
+    public static readonly string[] MaritimeStartRegions =
     [
-        "mercury", "venus", "earth", "luna", "selene_gate", "sol_watch", "mars", "phobos"
+        "alaska", "western_us", "washington", "canada", "united_kingdom", "western_europe",
+        "japan", "south_korea", "australia", "philippines", "taiwan", "scandinavia", "eastern_nato",
+        "north_atlantic", "north_pacific"
     ];
 
-    public static readonly string[] CombineStartRegions =
+    public static readonly string[] AxisStartRegions =
     [
-        "ganymede", "callisto", "outer_lane", "saturn", "titan", "enceladus", "neptune", "triton", "kuiper_a"
+        "beijing", "china_interior", "south_china", "manchuria", "russia_west", "russia_east", "iran",
+        "north_korea", "central_asia", "belarus", "north_sea"
     ];
 
     public static void ResetMoves(GameState state, PlayerId player)
@@ -88,42 +95,12 @@ public static class CampaignSetup
 
         state.PlayerCount = 2;
         AddPlayers(state, state.Mode, 2);
-        foreach (var region in state.Regions.Values)
-        {
-            region.Controller = region.Owner switch
-            {
-                FactionId.Concord => PlayerId.P0,
-                FactionId.Combine => PlayerId.P1,
-                _ => PlayerId.None
-            };
-        }
-
-        foreach (var unit in state.Units)
-        {
-            unit.Controller = unit.Owner == FactionId.Combine ? PlayerId.P1 : PlayerId.P0;
-        }
-
-        if (state.Factions.TryGetValue(FactionId.Concord, out var concord))
-        {
-            state.Players[0].Credits = concord.Credits;
-            state.Players[0].Researched = concord.Researched;
-            state.Players[0].PendingDeploy = concord.PendingDeploy;
-        }
-
-        if (state.Factions.TryGetValue(FactionId.Combine, out var combine))
-        {
-            state.Players[1].Credits = combine.Credits;
-            state.Players[1].Researched = combine.Researched;
-            state.Players[1].PendingDeploy = combine.PendingDeploy;
-            state.Players[1].IsHuman = combine.IsHuman;
-        }
-
-        state.ActivePlayer = state.ActiveFaction == FactionId.Combine ? PlayerId.P1 : PlayerId.P0;
+        state.ActivePlayer = state.ActiveFaction == FactionId.Axis ? PlayerId.P1 : PlayerId.P0;
     }
 
     private static void AddPlayers(GameState state, GameMode mode, int playerCount)
     {
-        var credits = playerCount == 2 ? Catalog.StartingCredits : 14;
+        var credits = playerCount == 2 ? Catalog.StartingCredits : 16;
         void Add(PlayerId id, FactionId faction, bool human)
         {
             state.Players.Add(new PlayerState
@@ -137,16 +114,16 @@ public static class CampaignSetup
             });
         }
 
-        Add(PlayerId.P0, FactionId.Concord, true);
-        Add(PlayerId.P1, FactionId.Combine, mode is not GameMode.SinglePlayer and not GameMode.Tutorial);
+        Add(PlayerId.P0, FactionId.Maritime, true);
+        Add(PlayerId.P1, FactionId.Axis, mode is not GameMode.SinglePlayer and not GameMode.Tutorial);
         if (playerCount >= 3)
         {
-            Add(PlayerId.P2, FactionId.Concord, true);
+            Add(PlayerId.P2, FactionId.Maritime, true);
         }
 
         if (playerCount >= 4)
         {
-            Add(PlayerId.P3, FactionId.Combine, true);
+            Add(PlayerId.P3, FactionId.Axis, true);
         }
     }
 
@@ -160,88 +137,123 @@ public static class CampaignSetup
 
         if (playerCount == 2)
         {
-            foreach (var id in ConcordStartRegions)
+            foreach (var id in MaritimeStartRegions)
             {
-                Give(id, FactionId.Concord, PlayerId.P0);
+                Give(id, FactionId.Maritime, PlayerId.P0);
             }
 
-            foreach (var id in CombineStartRegions)
+            foreach (var id in AxisStartRegions)
             {
-                Give(id, FactionId.Combine, PlayerId.P1);
+                Give(id, FactionId.Axis, PlayerId.P1);
             }
 
             return;
         }
 
-        // Two main worlds stay with the senior commanders. Remaining starts are split.
-        foreach (var id in new[] { "earth", "luna", "selene_gate", "sol_watch", "venus", "mercury" })
+        // US capital stays with the senior allied commander. China stays with the senior Axis commander.
+        foreach (var id in new[] { "washington", "western_us", "alaska", "canada", "united_kingdom", "western_europe", "scandinavia", "eastern_nato", "north_atlantic" })
         {
-            Give(id, FactionId.Concord, PlayerId.P0);
+            Give(id, FactionId.Maritime, PlayerId.P0);
         }
 
-        foreach (var id in new[] { "mars", "phobos" })
+        foreach (var id in new[] { "japan", "south_korea", "australia", "philippines", "taiwan", "north_pacific" })
         {
-            Give(id, FactionId.Concord, PlayerId.P2);
+            Give(id, FactionId.Maritime, PlayerId.P2);
         }
 
         if (playerCount == 3)
         {
-            foreach (var id in CombineStartRegions)
+            foreach (var id in AxisStartRegions)
             {
-                Give(id, FactionId.Combine, PlayerId.P1);
+                Give(id, FactionId.Axis, PlayerId.P1);
             }
 
             return;
         }
 
-        foreach (var id in new[] { "titan", "saturn", "enceladus" })
+        foreach (var id in new[] { "beijing", "china_interior", "south_china", "manchuria", "north_korea", "north_sea" })
         {
-            Give(id, FactionId.Combine, PlayerId.P1);
+            Give(id, FactionId.Axis, PlayerId.P1);
         }
 
-        foreach (var id in new[] { "ganymede", "callisto", "outer_lane", "neptune", "triton", "kuiper_a" })
+        foreach (var id in new[] { "russia_west", "russia_east", "iran", "central_asia", "belarus" })
         {
-            Give(id, FactionId.Combine, PlayerId.P3);
+            Give(id, FactionId.Axis, PlayerId.P3);
         }
     }
 
     private static void PlaceStartingUnits(GameState state)
     {
-        Place(state, "earth", UnitTypeId.IronLegion, 3);
-        Place(state, "earth", UnitTypeId.NeedleSwarm, 2);
-        Place(state, "earth", UnitTypeId.RailFrigate, 2);
-        Place(state, "earth", UnitTypeId.AegisLattice, 1);
-        Place(state, "earth", UnitTypeId.CipherLance, 1);
-        Place(state, "luna", UnitTypeId.IronLegion, 2);
-        Place(state, "luna", UnitTypeId.RailFrigate, 1);
-        Place(state, "luna", UnitTypeId.HeliosLance, 1);
-        Place(state, "mars", UnitTypeId.IronLegion, 2);
-        Place(state, "mars", UnitTypeId.SiegeWalker, 1);
-        Place(state, "mars", UnitTypeId.GhostCorvette, 1);
-        Place(state, "venus", UnitTypeId.IronLegion, 1);
-        Place(state, "venus", UnitTypeId.NeedleSwarm, 1);
-        Place(state, "mercury", UnitTypeId.NeedleSwarm, 1);
-        Place(state, "selene_gate", UnitTypeId.RailFrigate, 1);
-        Place(state, "sol_watch", UnitTypeId.GhostCorvette, 1);
-        Place(state, "phobos", UnitTypeId.RailFrigate, 1);
+        Place(state, "washington", UnitTypeId.Armor, 3);
+        Place(state, "washington", UnitTypeId.Infantry, 3);
+        Place(state, "washington", UnitTypeId.Destroyer, 2);
+        Place(state, "washington", UnitTypeId.SamBattery, 1);
+        Place(state, "washington", UnitTypeId.SpecialForces, 1);
+        Place(state, "western_us", UnitTypeId.Armor, 2);
+        Place(state, "western_us", UnitTypeId.AirWing, 1);
+        Place(state, "western_us", UnitTypeId.Carrier, 1);
+        Place(state, "canada", UnitTypeId.Infantry, 2);
+        Place(state, "united_kingdom", UnitTypeId.Armor, 2);
+        Place(state, "united_kingdom", UnitTypeId.Destroyer, 1);
+        Place(state, "western_europe", UnitTypeId.Armor, 2);
+        Place(state, "western_europe", UnitTypeId.Artillery, 1);
+        Place(state, "eastern_nato", UnitTypeId.Armor, 2);
+        Place(state, "eastern_nato", UnitTypeId.Infantry, 2);
+        Place(state, "scandinavia", UnitTypeId.Infantry, 1);
+        Place(state, "washington", UnitTypeId.Carrier, 1);
+        Place(state, "japan", UnitTypeId.AirWing, 1);
+        Place(state, "japan", UnitTypeId.Armor, 2);
+        Place(state, "japan", UnitTypeId.Destroyer, 1);
+        Place(state, "south_korea", UnitTypeId.Armor, 2);
+        Place(state, "south_korea", UnitTypeId.Infantry, 2);
+        Place(state, "australia", UnitTypeId.Infantry, 2);
+        Place(state, "australia", UnitTypeId.Destroyer, 1);
+        Place(state, "taiwan", UnitTypeId.Infantry, 2);
+        Place(state, "philippines", UnitTypeId.Infantry, 1);
+        Place(state, "north_atlantic", UnitTypeId.Destroyer, 1);
+        Place(state, "north_pacific", UnitTypeId.Submarine, 1);
 
-        Place(state, "titan", UnitTypeId.IronLegion, 3);
-        Place(state, "titan", UnitTypeId.NeedleSwarm, 2);
-        Place(state, "titan", UnitTypeId.RailFrigate, 2);
-        Place(state, "titan", UnitTypeId.AegisLattice, 1);
-        Place(state, "titan", UnitTypeId.CipherLance, 1);
-        Place(state, "saturn", UnitTypeId.IronLegion, 2);
-        Place(state, "saturn", UnitTypeId.RailFrigate, 1);
-        Place(state, "saturn", UnitTypeId.HeliosLance, 1);
-        Place(state, "ganymede", UnitTypeId.IronLegion, 2);
-        Place(state, "ganymede", UnitTypeId.SiegeWalker, 1);
-        Place(state, "ganymede", UnitTypeId.GhostCorvette, 1);
-        Place(state, "callisto", UnitTypeId.IronLegion, 1);
-        Place(state, "enceladus", UnitTypeId.NeedleSwarm, 1);
-        Place(state, "neptune", UnitTypeId.IronLegion, 1);
-        Place(state, "triton", UnitTypeId.RailFrigate, 1);
-        Place(state, "outer_lane", UnitTypeId.GhostCorvette, 1);
-        Place(state, "kuiper_a", UnitTypeId.NeedleSwarm, 1);
+        Place(state, "beijing", UnitTypeId.Armor, 3);
+        Place(state, "beijing", UnitTypeId.Infantry, 3);
+        Place(state, "beijing", UnitTypeId.Destroyer, 1);
+        Place(state, "beijing", UnitTypeId.SamBattery, 1);
+        Place(state, "beijing", UnitTypeId.SpecialForces, 1);
+        Place(state, "china_interior", UnitTypeId.Armor, 2);
+        Place(state, "china_interior", UnitTypeId.Artillery, 1);
+        Place(state, "south_china", UnitTypeId.Armor, 2);
+        Place(state, "south_china", UnitTypeId.Destroyer, 1);
+        Place(state, "south_china", UnitTypeId.AirWing, 1);
+        Place(state, "belarus", UnitTypeId.Infantry, 2);
+        Place(state, "beijing", UnitTypeId.Bomber, 1);
+        Place(state, "manchuria", UnitTypeId.Armor, 2);
+        Place(state, "russia_west", UnitTypeId.Armor, 3);
+        Place(state, "russia_west", UnitTypeId.Artillery, 1);
+        Place(state, "russia_west", UnitTypeId.AirWing, 1);
+        Place(state, "russia_east", UnitTypeId.Infantry, 2);
+        Place(state, "iran", UnitTypeId.Armor, 2);
+        Place(state, "iran", UnitTypeId.Infantry, 2);
+        Place(state, "north_korea", UnitTypeId.Infantry, 2);
+        Place(state, "central_asia", UnitTypeId.Infantry, 1);
+        Place(state, "north_sea", UnitTypeId.Submarine, 1);
+    }
+
+    private static void ApplyDifficultyOpening(GameState state)
+    {
+        if (state.Mode != GameMode.SinglePlayer)
+        {
+            return;
+        }
+
+        var ai = state.Players.First(p => p.Id == PlayerId.P1);
+        if (state.AiDifficulty <= 3)
+        {
+            ai.Credits = Math.Max(8, ai.Credits - (4 - state.AiDifficulty) * 3);
+        }
+        else if (state.AiDifficulty >= 8)
+        {
+            ai.Credits += (state.AiDifficulty - 7) * 4;
+            Place(state, "beijing", UnitTypeId.Armor, state.AiDifficulty - 7);
+        }
     }
 
     private static void Place(GameState state, string region, UnitTypeId type, int count)

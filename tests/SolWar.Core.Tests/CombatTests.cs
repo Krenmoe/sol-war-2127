@@ -11,7 +11,7 @@ public class CombatTests
         engine.EndPhase();
         engine.EndPhase();
         Assert.Equal(TurnPhase.Combat, engine.State.Phase);
-        Assert.True(engine.BeginCombat("ceres"));
+        Assert.True(engine.BeginCombat("india"));
         var guard = 0;
         while (engine.State.ActiveBattle is { Finished: false } && guard++ < 10)
         {
@@ -25,8 +25,8 @@ public class CombatTests
             }
         }
 
-        Assert.Equal(FactionId.Concord, engine.State.Regions["ceres"].Owner);
-        Assert.DoesNotContain(engine.State.Units, u => u.RegionId == "ceres" && u.Owner == FactionId.Combine);
+        Assert.Equal(FactionId.Maritime, engine.State.Regions["india"].Owner);
+        Assert.DoesNotContain(engine.State.Units, u => u.RegionId == "india" && u.Owner == FactionId.Axis);
     }
 
     [Fact]
@@ -36,7 +36,7 @@ public class CombatTests
         var engine = DuelEngine(2, 2, [6]);
         engine.EndPhase();
         engine.EndPhase();
-        engine.BeginCombat("ceres");
+        engine.BeginCombat("india");
         engine.ResolveCombatRound();
         Assert.NotNull(engine.State.ActiveBattle);
         Assert.All(engine.State.ActiveBattle!.LastShots, s => Assert.False(s.Hit));
@@ -51,13 +51,13 @@ public class CombatTests
     {
         var state = CampaignSetup.CreateNew(GameMode.Hotseat, 7);
         StripAllUnits(state);
-        state.ActiveFaction = FactionId.Concord;
+        state.ActiveFaction = FactionId.Maritime;
         state.Phase = TurnPhase.Combat;
-        state.Regions["ceres"].Owner = FactionId.Combine;
-        state.Units.Add(new UnitInstance { Type = UnitTypeId.SiegeWalker, Owner = FactionId.Concord, Controller = PlayerId.P0, RegionId = "ceres" });
-        state.Units.Add(new UnitInstance { Type = UnitTypeId.AegisLattice, Owner = FactionId.Combine, Controller = PlayerId.P1, RegionId = "ceres" });
+        state.Regions["india"].Owner = FactionId.Axis;
+        state.Units.Add(new UnitInstance { Type = UnitTypeId.Artillery, Owner = FactionId.Maritime, Controller = PlayerId.P0, RegionId = "india" });
+        state.Units.Add(new UnitInstance { Type = UnitTypeId.SamBattery, Owner = FactionId.Axis, Controller = PlayerId.P1, RegionId = "india" });
         var engine = new GameEngine(state, new ScriptedRng(1));
-        engine.BeginCombat("ceres");
+        engine.BeginCombat("india");
         engine.ResolveCombatRound();
         // Walker hits on 3, lattice defends on 3; both roll 1 so both hit.
         // Lattice cancels the attacker's hit, so defender pending hits stay 0 after cancel...
@@ -72,14 +72,14 @@ public class CombatTests
         var state = CampaignSetup.CreateNew(GameMode.Hotseat, 3);
         StripAllUnits(state);
         state.Phase = TurnPhase.Combat;
-        state.ActiveFaction = FactionId.Concord;
-        state.Regions["mars"].Owner = FactionId.Combine;
-        state.Units.Add(new UnitInstance { Type = UnitTypeId.CipherLance, Owner = FactionId.Concord, Controller = PlayerId.P0, RegionId = "mars" });
-        state.Units.Add(new UnitInstance { Type = UnitTypeId.AegisDreadnought, Owner = FactionId.Combine, Controller = PlayerId.P1, RegionId = "mars" });
+        state.ActiveFaction = FactionId.Maritime;
+        state.Regions["south_korea"].Owner = FactionId.Axis;
+        state.Units.Add(new UnitInstance { Type = UnitTypeId.SpecialForces, Owner = FactionId.Maritime, Controller = PlayerId.P0, RegionId = "south_korea" });
+        state.Units.Add(new UnitInstance { Type = UnitTypeId.Bomber, Owner = FactionId.Axis, Controller = PlayerId.P1, RegionId = "south_korea" });
         var engine = new GameEngine(state, new ScriptedRng(1));
-        engine.BeginCombat("mars");
+        engine.BeginCombat("south_korea");
         engine.ResolveCombatRound();
-        var dreadShot = engine.State.ActiveBattle!.LastShots.Single(s => s.SourceType == UnitTypeId.AegisDreadnought);
+        var dreadShot = engine.State.ActiveBattle!.LastShots.Single(s => s.SourceType == UnitTypeId.Bomber);
         Assert.True(dreadShot.Disabled);
         Assert.False(dreadShot.Hit);
     }
@@ -90,30 +90,30 @@ public class CombatTests
         var engine = DuelEngine(1, 2, [1]);
         engine.EndPhase();
         engine.EndPhase();
-        engine.BeginCombat("ceres");
+        engine.BeginCombat("india");
         engine.ResolveCombatRound();
         Assert.True(engine.State.ActiveBattle!.AwaitingCasualties);
         engine.AutoAssignCasualties();
         Assert.True(engine.State.ActiveBattle is null || engine.State.ActiveBattle.Finished ||
-                    engine.State.Units.Count(u => u.RegionId == "ceres") < 3);
+                    engine.State.Units.Count(u => u.RegionId == "india") < 3);
     }
 
     private static GameEngine DuelEngine(int attackerSwarms, int defenderLegions, int[] faces)
     {
         var state = CampaignSetup.CreateNew(GameMode.Hotseat, 11);
         StripAllUnits(state);
-        state.ActiveFaction = FactionId.Concord;
+        state.ActiveFaction = FactionId.Maritime;
         state.Phase = TurnPhase.ResearchBuild;
-        state.Regions["ceres"].Owner = FactionId.Combine;
-        state.Regions["pallas"].Owner = FactionId.Concord;
+        state.Regions["india"].Owner = FactionId.Axis;
+        state.Regions["pakistan"].Owner = FactionId.Maritime;
         for (var i = 0; i < attackerSwarms; i++)
         {
             state.Units.Add(new UnitInstance
             {
-                Type = UnitTypeId.NeedleSwarm,
-                Owner = FactionId.Concord,
+                Type = UnitTypeId.Infantry,
+                Owner = FactionId.Maritime,
                 Controller = PlayerId.P0,
-                RegionId = "ceres",
+                RegionId = "india",
                 RemainingMove = 0
             });
         }
@@ -122,10 +122,10 @@ public class CombatTests
         {
             state.Units.Add(new UnitInstance
             {
-                Type = UnitTypeId.IronLegion,
-                Owner = FactionId.Combine,
+                Type = UnitTypeId.Armor,
+                Owner = FactionId.Axis,
                 Controller = PlayerId.P1,
-                RegionId = "ceres"
+                RegionId = "india"
             });
         }
 

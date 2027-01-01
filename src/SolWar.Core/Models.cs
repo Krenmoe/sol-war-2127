@@ -63,6 +63,8 @@ public sealed class BattleState
     public FactionId? Winner { get; set; }
     public List<CombatLogEntry> Log { get; set; } = [];
     public List<ShotEvent> LastShots { get; set; } = [];
+    public bool AttackerHypersonicUsed { get; set; }
+    public bool DefenderHypersonicUsed { get; set; }
 }
 
 public sealed class ShotEvent
@@ -79,11 +81,12 @@ public sealed class ShotEvent
 public sealed class GameState
 {
     public int Version { get; set; } = 1;
-    public string CampaignName { get; set; } = "Sol War 2127";
+    public string CampaignName { get; set; } = "World War 2027";
+    public int AiDifficulty { get; set; } = 5;
     public GameMode Mode { get; set; }
     public int Seed { get; set; }
     public int TurnNumber { get; set; } = 1;
-    public FactionId ActiveFaction { get; set; } = FactionId.Concord;
+    public FactionId ActiveFaction { get; set; } = FactionId.Maritime;
     public PlayerId ActivePlayer { get; set; } = PlayerId.P0;
     public int PlayerCount { get; set; } = 2;
     public TurnPhase Phase { get; set; } = TurnPhase.ResearchBuild;
@@ -135,6 +138,8 @@ public sealed class RegionDef
     public required bool IsFactory { get; init; }
     public required float MapX { get; init; }
     public required float MapY { get; init; }
+    public float Lat { get; init; }
+    public float Lon { get; init; }
     public required string[] Adjacent { get; init; }
     public required string Codex { get; init; }
 }

@@ -7,8 +7,8 @@ public static class ShipArt
 {
     public static Color FactionColor(FactionId id) => id switch
     {
-        FactionId.Concord => new Color(232, 176, 72),
-        FactionId.Combine => new Color(64, 196, 210),
+        FactionId.Maritime => new Color(232, 176, 72),
+        FactionId.Axis => new Color(64, 196, 210),
         _ => new Color(160, 160, 170)
     };
 
@@ -17,31 +17,31 @@ public static class ShipArt
         var c = hitFlash ? Color.White : color;
         switch (type)
         {
-            case UnitTypeId.NeedleSwarm:
+            case UnitTypeId.Infantry:
                 DrawSwarm(d, pos, scale, c, time);
                 break;
-            case UnitTypeId.IronLegion:
+            case UnitTypeId.Armor:
                 DrawRobot(d, pos, scale, c, false);
                 break;
-            case UnitTypeId.SiegeWalker:
+            case UnitTypeId.Artillery:
                 DrawRobot(d, pos, scale * 1.25f, c, true);
                 break;
-            case UnitTypeId.CipherLance:
+            case UnitTypeId.SpecialForces:
                 DrawCipher(d, pos, scale, c, time);
                 break;
-            case UnitTypeId.RailFrigate:
+            case UnitTypeId.Destroyer:
                 DrawShip(d, pos, scale, c, facing, longHull: true);
                 break;
-            case UnitTypeId.GhostCorvette:
+            case UnitTypeId.Submarine:
                 DrawShip(d, pos, scale * 0.85f, c * 0.85f, facing, longHull: false);
                 break;
-            case UnitTypeId.ArkCarrier:
+            case UnitTypeId.Carrier:
                 DrawCarrier(d, pos, scale, c, facing);
                 break;
-            case UnitTypeId.AegisDreadnought:
+            case UnitTypeId.Bomber:
                 DrawDread(d, pos, scale, c, facing, time);
                 break;
-            case UnitTypeId.HeliosLance:
+            case UnitTypeId.AirWing:
                 DrawLance(d, pos, scale, c, time);
                 break;
             default:
