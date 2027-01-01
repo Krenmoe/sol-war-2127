@@ -723,7 +723,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
             pos += shake;
             var facing = unit.Owner == battle.Attacker ? 0 : MathF.PI;
-            ShipArt.DrawUnit(_draw, unit.Type, pos, 2.3f * _cuts.Zoom(), ShipArt.FactionColor(unit.Owner), facing, _time, false);
+            ShipArt.DrawUnit(_draw, unit.Type, pos, 2.6f * _cuts.Zoom(), ShipArt.FactionColor(unit.Owner), facing, _time, false);
             if (unit.DisabledThisRound)
             {
                 _draw.Text("OFFLINE", pos + new Vector2(-28, 26), Color.MediumPurple);
@@ -918,7 +918,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             var list = group.OrderBy(u => u.Id).ToList();
             if (!zoomed)
             {
-                ShipArt.DrawUnit(_draw, list[0].Type, origin + new Vector2(-8, 16), 0.9f, ShipArt.FactionColor(list[0].Owner), 0, _time, false);
+                ShipArt.DrawUnit(_draw, list[0].Type, origin + new Vector2(-8, 16), 1.15f, ShipArt.FactionColor(list[0].Owner), 0, _time, false);
                 if (list.Count > 1)
                 {
                     DrawCountChip(origin + new Vector2(8, 8), list.Count);
