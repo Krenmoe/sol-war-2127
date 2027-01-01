@@ -29,4 +29,7 @@
   <ItemGroup>
     <ProjectReference Include="..\SolWar.Core\SolWar.Core.csproj" />
   </ItemGroup>
+  <ItemGroup>
+    <None Include="Content\Map\countries.geojson" CopyToOutputDirectory="PreserveNewest" Link="Content\Map\countries.geojson" />
+  </ItemGroup>
 </Project>

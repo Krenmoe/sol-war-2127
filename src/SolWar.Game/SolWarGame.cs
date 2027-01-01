@@ -53,7 +53,9 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     private readonly Dictionary<Guid, Vector2> _piecePos = [];
     private readonly string? _capturePath;
     private readonly bool _captureBattle;
+    private readonly bool _captureZoom;
     private int _captureFrames;
+    private readonly Button _btnWorld = new() { Label = "World", Bounds = new Rectangle(260, 20, 110, 44) };
     private string _saveNote = "";
     private OnlineSession? _online;
     private int _localSlot;
@@ -89,10 +91,11 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     private readonly Button _btnSpeed = new() { Label = "Speed x1", Bounds = new Rectangle(840, 980, 140, 48) };
     private readonly Button _btnBack = new() { Label = "Back", Bounds = new Rectangle(40, 40, 140, 44) };
 
-    public SolWarGame(string? capturePath = null, bool captureBattle = false)
+    public SolWarGame(string? capturePath = null, bool captureBattle = false, bool captureZoom = false)
     {
         _capturePath = capturePath;
         _captureBattle = captureBattle;
+        _captureZoom = captureZoom;
         _graphics = new GraphicsDeviceManager(this);
         Content.RootDirectory = "Content";
         IsMouseVisible = true;
@@ -117,10 +120,17 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         _draw = new DrawUtil(GraphicsDevice, _spriteBatch, font, bold, title);
         _stars = new Starfield();
         RecreateTargets();
+        WorldMap.Atlas = MapAtlas.Load(GraphicsDevice);
+        WorldMap.ResetCamera();
         if (_capturePath is not null)
         {
             StartCampaign(GameMode.Hotseat, 2);
             _toastTime = 0;
+            if (_captureZoom)
+            {
+                _selectedRegion = "washington";
+                WorldMap.ZoomTo(Catalog.RegionById["washington"]);
+            }
             if (_captureBattle)
             {
                 PrepareCaptureBattle();
@@ -147,6 +157,10 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             if (_screen is Screen.Codex or Screen.Battle)
             {
                 _screen = _screen == Screen.Battle ? Screen.Map : Screen.Menu;
+            }
+            else if (_screen == Screen.Map && WorldMap.Zoom > 1.05f)
+            {
+                WorldMap.ResetCamera();
             }
             else if (_screen is Screen.Map or Screen.Lobby or Screen.Difficulty)
             {
@@ -377,6 +391,18 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
             }
         }
 
+        if (_btnWorld.Clicked(_vmouse, click))
+        {
+            WorldMap.ResetCamera();
+            return;
+        }
+
+        var wheel = _mouse.ScrollWheelValue - _prevMouse.ScrollWheelValue;
+        if (wheel != 0 && WorldMap.MapBounds.Contains(_vmouse))
+        {
+            WorldMap.NudgeZoom(wheel > 0 ? 0.35f : -0.35f, _vmouse.ToVector2());
+        }
+
         if (_btnEnd.Clicked(_vmouse, click) && HumanTurn())
         {
             if (_engine.State.Mode == GameMode.Online && _online is { IsHost: false })
@@ -411,6 +437,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         else if (click && hit is not null)
         {
             _selectedRegion = hit;
+            WorldMap.ZoomTo(Catalog.RegionById[hit]);
             var units = _engine.State.Units.Where(u => u.RegionId == hit && u.Controller == _engine.State.ActivePlayer).ToList();
             if (hit == "washington")
             {
@@ -619,6 +646,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
     private void DrawMap()
     {
         DrawTopBar();
+        WorldMap.Atlas?.RefreshOwners(GraphicsDevice, _engine.State);
         WorldMap.Draw(_draw);
         DrawLegalHighlights();
         foreach (var def in Catalog.Regions)
@@ -627,6 +655,7 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         }
 
         DrawBoardPieces();
+        _btnWorld.Draw(_draw, _vmouse);
 
         if (_dragUnit is not null && _selectedRegion is not null)
         {
@@ -751,9 +780,9 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
         _btnEnd.Enabled = HumanTurn() && _engine.State.Phase != TurnPhase.GameOver;
         _btnEnd.Draw(_draw, _vmouse);
         var f = _engine.State.ActiveFaction;
-        _draw.Text($"{_engine.Active.Name}   Turn {_engine.State.TurnNumber}   {_engine.State.Phase}", new Vector2(280, 18), ShipArt.FactionColor(f), true);
+        _draw.Text($"{_engine.Active.Name}   Turn {_engine.State.TurnNumber}   {_engine.State.Phase}", new Vector2(390, 18), ShipArt.FactionColor(f), true);
         _draw.Text($"Credits {_engine.Active.Credits}    Income {_engine.IncomeOf(_engine.State.ActivePlayer)}    Key worlds {_engine.KeyWorldsHeld(f)}/{Catalog.KeyWorldsToWin}",
-            new Vector2(280, 46), Color.White);
+            new Vector2(390, 46), Color.White);
         _draw.Text(_engine.State.StatusMessage, new Vector2(900, 46), new Color(180, 190, 210));
     }
 
@@ -778,33 +807,59 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
         foreach (var id in LegalDestinations())
         {
-            var cell = WorldMap.Cell(Catalog.RegionById[id]);
-            _draw.FillPoly(cell, new Color(214, 196, 120, 90));
-            _draw.Poly(cell, new Color(92, 72, 36), 2f);
+            var p = RegionScreen(id);
+            if (!WorldMap.MapBounds.Contains(p) && Catalog.RegionById[id].Kind != RegionKind.Orbit)
+            {
+                continue;
+            }
+
+            _draw.Circle(p, 18f * Math.Max(1f, WorldMap.Zoom * 0.45f), new Color(92, 72, 36), 28, 2.2f);
         }
     }
 
     private void DrawRegionNode(RegionDef def)
     {
         var p = RegionScreen(def.Id);
+        if (def.Kind != RegionKind.Orbit && !WorldMap.MapBounds.Contains(p))
+        {
+            return;
+        }
+
         var owner = _engine.State.Regions[def.Id].Owner;
         var selected = _selectedRegion == def.Id;
         var contested = _engine.State.Regions[def.Id].Contested || _engine.State.ContestedRegionIds.Contains(def.Id);
-        var cell = WorldMap.Cell(def);
-        _draw.FillPoly(cell, def.Kind == RegionKind.Sea ? new Color(120, 148, 162, 160) : ShipArt.BoardWash(owner));
-        _draw.Poly(cell, selected ? new Color(48, 36, 24) : new Color(78, 62, 44), selected ? 2.2f : 1.3f);
-        if (contested)
+        if (def.Kind is RegionKind.Sea or RegionKind.Strait or RegionKind.Orbit)
         {
-            _draw.Poly(cell, new Color(120, 48, 36), 2f);
+            var cell = WorldMap.Cell(def);
+            if (def.Kind != RegionKind.Orbit)
+            {
+                for (var i = 0; i < cell.Length; i++)
+                {
+                    cell[i] = WorldMap.ToScreen(cell[i]);
+                }
+            }
+
+            _draw.FillPoly(cell, def.Kind == RegionKind.Sea ? new Color(36, 64, 82, 150) : ShipArt.BoardWash(owner));
+            _draw.Poly(cell, selected ? new Color(48, 36, 24) : new Color(78, 62, 44), selected ? 2.2f : 1.3f);
+        }
+        else if (selected || contested)
+        {
+            _draw.Circle(p, 16f * WorldMap.Zoom * 0.35f, contested ? new Color(120, 48, 36) : new Color(48, 36, 24), 24, 2f);
+        }
+
+        var showLabel = def.Kind != RegionKind.Land || WorldMap.Zoom > 2.2f || selected || def.Id is Catalog.MaritimeCapitalId or Catalog.AxisCapitalId;
+        if (!showLabel)
+        {
+            return;
         }
 
         var label = def.Kind is RegionKind.Sea or RegionKind.Strait
             ? $"SZ{WorldMap.SeaNumber(def.Id)} {def.Income}"
             : def.Kind == RegionKind.Orbit
                 ? $"{def.Name} {def.Income}"
-                : $"{ShortName(def.Name)} {def.Income}";
+                : $"{def.Name} {def.Income}";
         var size = _draw.Measure(label);
-        var labelY = def.Kind == RegionKind.Orbit ? p.Y - 22 : p.Y + 8;
+        var labelY = def.Kind == RegionKind.Orbit ? p.Y - 22 : WorldMap.Zoom > 1.4f ? p.Y - 52 : p.Y + 10;
         _draw.Text(label, new Vector2(p.X - size.X / 2f, labelY), new Color(42, 32, 24));
 
         if (def.Id is Catalog.MaritimeCapitalId or Catalog.AxisCapitalId)
@@ -820,30 +875,55 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
     private void DrawBoardPieces()
     {
+        var zoomed = WorldMap.Zoom > 1.4f;
         foreach (var group in _engine.State.Units.GroupBy(u => (u.RegionId, u.Owner, u.Type)))
         {
-            var list = group.ToList();
-            var origin = RegionScreen(group.Key.RegionId) + new Vector2(-10, -6);
-            for (var i = 0; i < Math.Min(3, list.Count); i++)
+            var def = Catalog.RegionById[group.Key.RegionId];
+            var origin = RegionScreen(group.Key.RegionId);
+            if (def.Kind != RegionKind.Orbit && !WorldMap.MapBounds.Contains(origin))
             {
-                var unit = list[i];
-                var pos = PieceScreen(unit) + new Vector2(i * 5, i * 3);
-                if (_dragUnit is not null && _selectedUnits.Contains(unit.Id))
+                continue;
+            }
+
+            var list = group.OrderBy(u => u.Id).ToList();
+            if (!zoomed)
+            {
+                ShipArt.DrawUnit(_draw, list[0].Type, origin + new Vector2(-8, -4), 0.9f, ShipArt.FactionColor(list[0].Owner), 0, _time, false);
+                if (list.Count > 1)
                 {
-                    pos = _dragPos + new Vector2(i * 6, 0);
+                    DrawCountChip(origin + new Vector2(8, -16), list.Count);
                 }
 
-                ShipArt.DrawUnit(_draw, unit.Type, pos, 1.25f, ShipArt.FactionColor(unit.Owner), 0, _time, false);
+                continue;
+            }
+
+            var scale = 3.5f;
+            for (var i = 0; i < list.Count; i++)
+            {
+                var unit = list[i];
+                var col = i % 5;
+                var row = i / 5;
+                var pos = origin + new Vector2(-70 + col * 38, 8 + row * 34);
+                if (_dragUnit is not null && _selectedUnits.Contains(unit.Id))
+                {
+                    pos = _dragPos + new Vector2(i * 10, 0);
+                }
+
+                ShipArt.DrawUnit(_draw, unit.Type, pos, scale, ShipArt.FactionColor(unit.Owner), 0, _time, false);
             }
 
             if (list.Count > 1)
             {
-                var chip = origin + new Vector2(16, -14);
-                _draw.Fill((int)chip.X, (int)chip.Y, 16, 12, new Color(236, 226, 200));
-                _draw.Rect(new Rectangle((int)chip.X, (int)chip.Y, 16, 12), new Color(60, 48, 32));
-                _draw.Text(list.Count.ToString(), chip + new Vector2(3, -2), new Color(40, 32, 24));
+                DrawCountChip(origin + new Vector2(52, -8), list.Count);
             }
         }
+    }
+
+    private void DrawCountChip(Vector2 chip, int count)
+    {
+        _draw.Fill((int)chip.X, (int)chip.Y, 18, 14, new Color(236, 226, 200));
+        _draw.Rect(new Rectangle((int)chip.X, (int)chip.Y, 18, 14), new Color(60, 48, 32));
+        _draw.Text(count.ToString(), chip + new Vector2(4, -2), new Color(40, 32, 24));
     }
 
     private static string ShortName(string name) => name.Length <= 12 ? name : name[..11] + ".";
@@ -1376,19 +1456,48 @@ public sealed class SolWarGame : Microsoft.Xna.Framework.Game
 
     private string? HitRegion(Point p)
     {
-        string? best = null;
-        var bestD = 34f;
-        foreach (var r in Catalog.Regions)
+        var screen = p.ToVector2();
+        string? bestOrbit = null;
+        var bestOrbitD = 36f;
+        foreach (var r in Catalog.Regions.Where(r => r.Kind == RegionKind.Orbit))
         {
-            var d = Vector2.Distance(RegionScreen(r.Id), p.ToVector2());
-            if (d < bestD)
+            var d = Vector2.Distance(RegionScreen(r.Id), screen);
+            if (d < bestOrbitD)
             {
-                bestD = d;
-                best = r.Id;
+                bestOrbitD = d;
+                bestOrbit = r.Id;
             }
         }
 
-        return best;
+        if (bestOrbit is not null)
+        {
+            return bestOrbit;
+        }
+
+        if (!WorldMap.MapBounds.Contains(p))
+        {
+            return null;
+        }
+
+        var land = WorldMap.Atlas?.RegionAtWorld(WorldMap.ToWorld(screen));
+        if (land is not null)
+        {
+            return land;
+        }
+
+        string? bestSea = null;
+        var bestSeaD = 42f * Math.Max(1f, WorldMap.Zoom * 0.5f);
+        foreach (var r in Catalog.Regions.Where(r => r.Kind is RegionKind.Sea or RegionKind.Strait))
+        {
+            var d = Vector2.Distance(RegionScreen(r.Id), screen);
+            if (d < bestSeaD)
+            {
+                bestSeaD = d;
+                bestSea = r.Id;
+            }
+        }
+
+        return bestSea;
     }
 
     private void Toast(string text)
