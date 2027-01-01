@@ -7,7 +7,7 @@ public class CatalogTests
     [Fact]
     public void Map_has_between_20_and_30_regions()
     {
-        Assert.InRange(Catalog.Regions.Count, 30, 42);
+        Assert.InRange(Catalog.Regions.Count, 40, 50);
         Assert.Equal(Catalog.Regions.Count, Catalog.Regions.Select(r => r.Id).Distinct().Count());
     }
 
@@ -28,12 +28,18 @@ public class CatalogTests
     [InlineData(UnitTypeId.Infantry, 3, 1, 2, 1)]
     [InlineData(UnitTypeId.Armor, 5, 3, 3, 2)]
     [InlineData(UnitTypeId.Artillery, 4, 3, 2, 1)]
-    [InlineData(UnitTypeId.SpecialForces, 5, 1, 1, 1)]
+    [InlineData(UnitTypeId.CombatRobot, 5, 2, 2, 1)]
+    [InlineData(UnitTypeId.DroneSwarm, 4, 2, 1, 2)]
+    [InlineData(UnitTypeId.Battleship, 14, 4, 4, 2)]
+    [InlineData(UnitTypeId.Satellite, 6, 1, 2, 2)]
+    [InlineData(UnitTypeId.OrbitalPlatform, 12, 3, 3, 1)]
+    [InlineData(UnitTypeId.SpaceFighter, 9, 3, 2, 3)]
+    [InlineData(UnitTypeId.Shuttle, 7, 1, 2, 2)]
     [InlineData(UnitTypeId.Destroyer, 8, 3, 3, 2)]
     [InlineData(UnitTypeId.Submarine, 6, 3, 2, 3)]
     [InlineData(UnitTypeId.Carrier, 12, 1, 3, 2)]
     [InlineData(UnitTypeId.Bomber, 14, 4, 2, 3)]
-    [InlineData(UnitTypeId.AirWing, 10, 3, 3, 3)]
+    [InlineData(UnitTypeId.Fighter, 10, 3, 3, 3)]
     [InlineData(UnitTypeId.SamBattery, 5, 1, 3, 0)]
     public void Unit_costs_and_stats_match_codex(UnitTypeId id, int cost, int atk, int def, int move)
     {
@@ -49,8 +55,16 @@ public class CatalogTests
     {
         Assert.False(Catalog.CanOccupy(UnitTypeId.Armor, RegionKind.Strait));
         Assert.False(Catalog.CanOccupy(UnitTypeId.Infantry, RegionKind.Sea));
+        Assert.False(Catalog.CanOccupy(UnitTypeId.Infantry, RegionKind.Orbit));
         Assert.True(Catalog.CanOccupy(UnitTypeId.Destroyer, RegionKind.Sea));
-        Assert.True(Catalog.CanOccupy(UnitTypeId.AirWing, RegionKind.Land));
+        Assert.False(Catalog.CanOccupy(UnitTypeId.Destroyer, RegionKind.Land));
+        Assert.True(Catalog.CanOccupy(UnitTypeId.Fighter, RegionKind.Land));
+        Assert.True(Catalog.CanOccupy(UnitTypeId.Fighter, RegionKind.Sea));
+        Assert.False(Catalog.CanOccupy(UnitTypeId.Fighter, RegionKind.Orbit));
+        Assert.True(Catalog.CanOccupy(UnitTypeId.Satellite, RegionKind.Orbit));
+        Assert.False(Catalog.CanOccupy(UnitTypeId.Satellite, RegionKind.Land));
+        Assert.Contains("leo_americas", Catalog.RegionById["washington"].Adjacent);
+        Assert.Equal(RegionKind.Orbit, Catalog.RegionById["lunar"].Kind);
     }
 
     [Fact]

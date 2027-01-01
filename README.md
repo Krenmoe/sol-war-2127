@@ -33,7 +33,16 @@ dotnet run --project src/SolWar.Game/SolWar.Game.csproj
 
 ## Board
 
-The map is an equirectangular world board. Territories sit on real latitude and longitude. Piece counts are drawn on each territory so the whole war stays visible.
+The map is a printed tabletop board: bordered land territories, numbered sea zones, muted faction colors, and an orbital band around the edge for LEO, GEO, and lunar orbit. Territory names and income are printed on the spaces. Pieces are small miniatures sitting on the board, stacked by type with a count chip.
+
+## Domains and movement
+
+- **Ground** (infantry, armor, artillery, combat robots, SAM batteries) move only on land.
+- **Sea** (destroyers, carriers, submarines, battleships) move only in sea zones.
+- **Air** (fighters, bombers, drone swarms) can cross land and sea, limited by move.
+- **Space** (satellites, orbital weapons platforms, space fighters, shuttles) move only in orbital zones. A space piece in an orbit adjacent to a battle can strike or support without leaving orbit.
+
+Click a stack to select it. Highlighted spaces are legal destinations. Drag the pieces, or click a highlighted space, and the pieces slide across the board.
 
 Capitals: **Washington** and **Beijing**.
 

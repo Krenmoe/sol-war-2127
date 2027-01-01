@@ -57,7 +57,7 @@ public class AiAndSaveTests
         engine.TryResearch(TechId.AerialRefueling);
         engine.TryQueueBuild(UnitTypeId.Submarine);
         engine.EndPhase();
-        engine.TryDeploy("washington", UnitTypeId.Submarine);
+        engine.TryDeploy("north_atlantic", UnitTypeId.Submarine);
 
         var dir = Path.Combine(Path.GetTempPath(), "solwar-tests-" + Guid.NewGuid().ToString("N"));
         var path = CampaignStore.Save(engine.State, dir, "roundtrip.json");

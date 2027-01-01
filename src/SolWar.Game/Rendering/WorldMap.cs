@@ -9,10 +9,10 @@ namespace SolWar.Game.Rendering;
 /// </summary>
 public static class WorldMap
 {
-    public const int Left = 40;
-    public const int Top = 88;
-    public const int Width = 1420;
-    public const int Height = 740;
+    public const int Left = 58;
+    public const int Top = 168;
+    public const int Width = 1388;
+    public const int Height = 640;
 
     public static Vector2 Project(float lat, float lon)
     {
@@ -22,22 +22,80 @@ public static class WorldMap
     }
 
     public static Vector2 Project(RegionDef region) =>
-        region.Lat != 0 || region.Lon != 0
-            ? Project(region.Lat, region.Lon)
-            : new Vector2(Left + region.MapX * Width, Top + region.MapY * Height);
+        region.Kind == RegionKind.Orbit
+            ? OrbitSlot(region.Id)
+            : region.Lat != 0 || region.Lon != 0
+                ? Project(region.Lat, region.Lon)
+                : new Vector2(Left + region.MapX * Width, Top + region.MapY * Height);
+
+    public static Vector2 OrbitSlot(string id) => id switch
+    {
+        "lunar" => new Vector2(752, 112),
+        "geo_west" => new Vector2(300, 112),
+        "geo_east" => new Vector2(1200, 112),
+        "leo_americas" => new Vector2(170, 146),
+        "leo_atlantic" => new Vector2(430, 146),
+        "leo_europe" => new Vector2(700, 146),
+        "leo_asia" => new Vector2(980, 146),
+        "leo_pacific" => new Vector2(1280, 146),
+        _ => new Vector2(752, 108)
+    };
 
     public static void Draw(DrawUtil d)
     {
-        d.Fill(Left, Top, Width, Height, new Color(12, 42, 78));
+        d.Fill(0, 78, 1480, 770, new Color(92, 68, 46));
+        d.Fill(18, 88, 1444, 742, new Color(214, 198, 164));
+        DrawLinen(d);
+        d.Fill(Left, Top, Width, Height, new Color(168, 186, 196));
         DrawGraticule(d);
         foreach (var land in Continents)
         {
             var pts = land.Select(p => Project(p.Lat, p.Lon)).ToArray();
-            d.FillPoly(pts, new Color(46, 92, 58));
-            d.Poly(pts, new Color(28, 58, 40), 1.4f);
+            d.FillPoly(pts, new Color(186, 176, 142));
+            d.Poly(pts, new Color(92, 78, 58), 1.3f);
         }
 
-        d.Rect(new Rectangle(Left, Top, Width, Height), new Color(180, 200, 160), 2);
+        d.Rect(new Rectangle(Left, Top, Width, Height), new Color(78, 62, 44), 2);
+        d.Fill(28, 96, 1424, 64, new Color(198, 188, 168));
+        d.Rect(new Rectangle(28, 96, 1424, 64), new Color(78, 62, 44), 1);
+        d.Text("ORBITAL BAND", new Vector2(40, 98), new Color(78, 62, 44), true);
+    }
+
+    public static Vector2[] Cell(RegionDef region)
+    {
+        var c = Project(region);
+        var rx = region.Kind == RegionKind.Sea ? 34f : region.Kind == RegionKind.Orbit ? 46f : 20f;
+        var ry = region.Kind == RegionKind.Sea ? 20f : region.Kind == RegionKind.Orbit ? 12f : 14f;
+        var pts = new Vector2[8];
+        for (var i = 0; i < 8; i++)
+        {
+            var a = i / 8f * MathF.Tau + 0.2f;
+            var wobble = 0.86f + 0.14f * MathF.Sin(i * 1.7f + region.Id.Length);
+            pts[i] = c + new Vector2(MathF.Cos(a) * rx * wobble, MathF.Sin(a) * ry * wobble);
+        }
+
+        return pts;
+    }
+
+    public static int SeaNumber(string id)
+    {
+        var seas = Catalog.Regions.Where(r => r.Kind is RegionKind.Sea or RegionKind.Strait).Select(r => r.Id).ToArray();
+        return Array.IndexOf(seas, id) + 1;
+    }
+
+    private static void DrawLinen(DrawUtil d)
+    {
+        for (var y = 92; y < 820; y += 4)
+        {
+            for (var x = 22; x < 1450; x += 5)
+            {
+                var n = (x * 13 + y * 7) % 11;
+                if (n < 3)
+                {
+                    d.Fill(x, y, 1, 1, new Color(150, 132, 104, 50));
+                }
+            }
+        }
     }
 
     private static void DrawGraticule(DrawUtil d)

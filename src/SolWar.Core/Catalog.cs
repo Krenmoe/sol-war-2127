@@ -17,17 +17,29 @@ public static class Catalog
             "Tank counters in the Abrams / Type 99 / T-90 class. Game stats, not real performance data."),
         [UnitTypeId.Artillery] = U(UnitTypeId.Artillery, "Rocket Artillery", "Rkt", "Ground", UnitDomain.Ground, 4, 3, 2, 1, true,
             "Rocket artillery counters in the HIMARS / PCL-191 class. Game stats, not real performance data."),
-        [UnitTypeId.SpecialForces] = U(UnitTypeId.SpecialForces, "Special Forces", "SF", "Ground", UnitDomain.Ground, 5, 1, 1, 1, false,
-            "Raid counters. At the start of each combat round, each Special Forces counter suppresses one enemy vehicle, aircraft, ship, or battery."),
-        [UnitTypeId.Destroyer] = U(UnitTypeId.Destroyer, "Guided-Missile Destroyer", "DDG", "Naval", UnitDomain.Naval, 8, 3, 3, 2, true,
+        [UnitTypeId.CombatRobot] = U(UnitTypeId.CombatRobot, "Combat Robot", "Bot", "Ground", UnitDomain.Ground, 5, 2, 2, 1, true,
+            "Unmanned ground pieces. At the start of each combat round, each combat robot suppresses one enemy piece."),
+        [UnitTypeId.DroneSwarm] = U(UnitTypeId.DroneSwarm, "Drone Swarm", "Drn", "Air", UnitDomain.Air, 4, 2, 1, 2, true,
+            "Air drone pieces. They can cross land and sea within their move."),
+        [UnitTypeId.Battleship] = U(UnitTypeId.Battleship, "Battleship", "BB", "Sea", UnitDomain.Sea, 14, 4, 4, 2, true,
+            "Heavy sea pieces. They stay in sea zones."),
+        [UnitTypeId.Satellite] = U(UnitTypeId.Satellite, "Satellite", "Sat", "Space", UnitDomain.Space, 6, 1, 2, 2, true,
+            "Orbital pieces. They stay in space zones and can support a battle in an adjacent territory below."),
+        [UnitTypeId.OrbitalPlatform] = U(UnitTypeId.OrbitalPlatform, "Orbital Weapons Platform", "OWP", "Space", UnitDomain.Space, 12, 3, 3, 1, true,
+            "Orbital strike pieces. They remain in space and can fire into an adjacent battle below."),
+        [UnitTypeId.SpaceFighter] = U(UnitTypeId.SpaceFighter, "Space Fighter", "SpF", "Space", UnitDomain.Space, 9, 3, 2, 3, true,
+            "Fast orbital pieces. Space zones only."),
+        [UnitTypeId.Shuttle] = U(UnitTypeId.Shuttle, "Shuttle", "Sht", "Space", UnitDomain.Space, 7, 1, 2, 2, true,
+            "Lift pieces that move between orbital zones. They do not land."),
+        [UnitTypeId.Destroyer] = U(UnitTypeId.Destroyer, "Guided-Missile Destroyer", "DDG", "Naval", UnitDomain.Sea, 8, 3, 3, 2, true,
             "Destroyer counters in the Burke / Type 055 class. Game stats, not real performance data."),
-        [UnitTypeId.Submarine] = U(UnitTypeId.Submarine, "Attack Submarine", "SSN", "Naval", UnitDomain.Naval, 6, 3, 2, 3, true,
+        [UnitTypeId.Submarine] = U(UnitTypeId.Submarine, "Attack Submarine", "SSN", "Naval", UnitDomain.Sea, 6, 3, 2, 3, true,
             "Attack submarine counters in the Virginia / Yasen class. Game stats, not real performance data."),
-        [UnitTypeId.Carrier] = U(UnitTypeId.Carrier, "Aircraft Carrier", "CVN", "Naval", UnitDomain.Naval, 12, 1, 3, 2, true,
+        [UnitTypeId.Carrier] = U(UnitTypeId.Carrier, "Aircraft Carrier", "CVN", "Naval", UnitDomain.Sea, 12, 1, 3, 2, true,
             "Carrier counters. While a Carrier is present, friendly fighter wings in the same battle gain +1 defense."),
         [UnitTypeId.Bomber] = U(UnitTypeId.Bomber, "Strategic Bomber", "Bmb", "Air", UnitDomain.Air, 14, 4, 2, 3, true,
             "Bomber counters in the B-21 / H-20 class. High strike, thinner defense. Game stats only."),
-        [UnitTypeId.AirWing] = U(UnitTypeId.AirWing, "Multirole Fighter", "Ftr", "Air", UnitDomain.Air, 10, 3, 3, 3, true,
+        [UnitTypeId.Fighter] = U(UnitTypeId.Fighter, "Multirole Fighter", "Ftr", "Air", UnitDomain.Air, 10, 3, 3, 3, true,
             "Fighter counters in the F-35 / J-20 class. Long move across land and sea. Game stats only."),
         [UnitTypeId.SamBattery] = U(UnitTypeId.SamBattery, "Air Defense Battery", "AD", "Air defense", UnitDomain.Ground, 5, 1, 3, 0, true,
             "Static SAM counters in the Patriot / S-400 / HQ-9 class. Cannot move. Each battery cancels one incoming hit per round.")
@@ -38,7 +50,7 @@ public static class Catalog
         [TechId.CombinedArms] = T(TechId.CombinedArms, "Combined Arms", 8, "Infantry, Armor, and Artillery gain +1 attack."),
         [TechId.ReactiveArmor] = T(TechId.ReactiveArmor, "Reactive Armor", 10, "Main Battle Tanks gain +1 defense."),
         [TechId.PrecisionMunitions] = T(TechId.PrecisionMunitions, "Precision Munitions", 12, "Rocket Artillery, Destroyers, Fighters, and Bombers gain +1 attack."),
-        [TechId.ElectronicWarfare] = T(TechId.ElectronicWarfare, "Electronic Warfare", 8, "Special Forces suppress two enemy counters per round and gain +1 defense."),
+        [TechId.ElectronicWarfare] = T(TechId.ElectronicWarfare, "Electronic Warfare", 8, "Combat robots suppress two enemy pieces per round and gain +1 defense."),
         [TechId.AerialRefueling] = T(TechId.AerialRefueling, "Aerial Refueling", 8, "Air Wings and naval units gain +1 move."),
         [TechId.HardenedCommand] = T(TechId.HardenedCommand, "Hardened Command", 10, "The first suppression against each of your counters in a battle is ignored.")
     };
@@ -62,7 +74,7 @@ public static class Catalog
     public static TechDef ResearchDef(TechId id) =>
         Techs.TryGetValue(id, out var tech) ? tech : Superweapons[id];
 
-    public static readonly IReadOnlyList<RegionDef> Regions = ApplyGeo(BuildRegions());
+    public static readonly IReadOnlyList<RegionDef> Regions = LinkOrbits(ApplyGeo(BuildRegions()));
     public static readonly IReadOnlyDictionary<string, RegionDef> RegionById =
         Regions.ToDictionary(r => r.Id, StringComparer.Ordinal);
     public static readonly IReadOnlyList<string> KeyWorldIds =
@@ -84,18 +96,31 @@ public static class Catalog
     public static bool CanOccupy(UnitTypeId type, RegionKind kind)
     {
         var domain = Units[type].Domain;
-        if (kind == RegionKind.Land)
+        return domain switch
         {
-            return true;
+            UnitDomain.Ground => kind == RegionKind.Land,
+            UnitDomain.Sea => kind is RegionKind.Sea or RegionKind.Strait,
+            UnitDomain.Air => kind is RegionKind.Land or RegionKind.Sea or RegionKind.Strait,
+            UnitDomain.Space => kind == RegionKind.Orbit,
+            _ => false
+        };
+    }
+
+    public static bool IsOrbitalSupport(UnitInstance unit, string battleRegionId)
+    {
+        if (Units[unit.Type].Domain != UnitDomain.Space)
+        {
+            return false;
         }
 
-        return domain != UnitDomain.Ground;
+        var battle = RegionById[battleRegionId];
+        return battle.Kind != RegionKind.Orbit && battle.Adjacent.Contains(unit.RegionId);
     }
 
     public static int EffectiveMove(UnitTypeId type, PlayerState player)
     {
         var move = Units[type].Move;
-        if (move > 0 && Units[type].Domain is UnitDomain.Naval or UnitDomain.Air &&
+        if (move > 0 && Units[type].Domain is UnitDomain.Sea or UnitDomain.Air or UnitDomain.Space &&
             player.Researched.Contains(TechId.AerialRefueling))
         {
             move += 1;
@@ -118,12 +143,12 @@ public static class Catalog
         }
 
         if (player.Researched.Contains(TechId.PrecisionMunitions) &&
-            unit.Type is UnitTypeId.Artillery or UnitTypeId.Destroyer or UnitTypeId.AirWing or UnitTypeId.Bomber)
+            unit.Type is UnitTypeId.Artillery or UnitTypeId.Destroyer or UnitTypeId.Fighter or UnitTypeId.Bomber)
         {
             atk += 1;
         }
 
-        if (player.Researched.Contains(TechId.CollaborativeAircraft) && unit.Type == UnitTypeId.AirWing)
+        if (player.Researched.Contains(TechId.CollaborativeAircraft) && unit.Type == UnitTypeId.Fighter)
         {
             atk += 1;
         }
@@ -149,12 +174,12 @@ public static class Catalog
             defense += 1;
         }
 
-        if (player.Researched.Contains(TechId.ElectronicWarfare) && unit.Type == UnitTypeId.SpecialForces)
+        if (player.Researched.Contains(TechId.ElectronicWarfare) && unit.Type == UnitTypeId.CombatRobot)
         {
             defense += 1;
         }
 
-        if (unit.Type == UnitTypeId.AirWing && allies.Any(a => a.Type == UnitTypeId.Carrier && a.Owner == unit.Owner))
+        if (unit.Type == UnitTypeId.Fighter && allies.Any(a => a.Type == UnitTypeId.Carrier && a.Owner == unit.Owner))
         {
             defense += 1;
         }
@@ -191,6 +216,66 @@ public static class Catalog
 
     private static TechDef T(TechId id, string name, int cost, string codex) =>
         new() { Id = id, Name = name, Cost = cost, Codex = codex };
+
+    private static IReadOnlyList<RegionDef> LinkOrbits(IReadOnlyList<RegionDef> regions)
+    {
+        var links = new Dictionary<string, string[]>
+        {
+            ["leo_americas"] = ["alaska", "western_us", "washington", "canada", "mexico", "latin_america", "north_pacific", "north_atlantic", "leo_atlantic", "leo_pacific", "geo_west"],
+            ["leo_atlantic"] = ["north_atlantic", "united_kingdom", "western_europe", "west_africa", "scandinavia", "leo_americas", "leo_europe", "geo_west"],
+            ["leo_europe"] = ["north_sea", "scandinavia", "eastern_nato", "belarus", "russia_west", "mediterranean", "leo_atlantic", "leo_asia", "geo_east"],
+            ["leo_asia"] = ["russia_east", "central_asia", "iran", "india", "china_interior", "beijing", "japan", "south_korea", "leo_europe", "leo_pacific", "geo_east"],
+            ["leo_pacific"] = ["north_pacific", "south_pacific", "australia", "philippines", "taiwan", "southeast_asia", "indian_ocean", "leo_americas", "leo_asia", "geo_east"],
+            ["geo_west"] = ["leo_americas", "leo_atlantic", "lunar"],
+            ["geo_east"] = ["leo_europe", "leo_asia", "leo_pacific", "lunar"],
+            ["lunar"] = ["geo_west", "geo_east"]
+        };
+
+        var byId = regions.ToDictionary(r => r.Id, StringComparer.Ordinal);
+        foreach (var (orbit, neighbors) in links)
+        {
+            foreach (var n in neighbors)
+            {
+                if (!byId.ContainsKey(n) && !links.ContainsKey(n))
+                {
+                    throw new InvalidOperationException($"Orbit link {orbit} -> {n} is missing.");
+                }
+            }
+        }
+
+        return regions.Select(r =>
+        {
+            var adj = r.Adjacent.ToList();
+            foreach (var (orbit, neighbors) in links)
+            {
+                if (r.Id == orbit)
+                {
+                    adj.AddRange(neighbors);
+                }
+                else if (neighbors.Contains(r.Id))
+                {
+                    adj.Add(orbit);
+                }
+            }
+
+            return new RegionDef
+            {
+                Id = r.Id,
+                Name = r.Name,
+                Body = r.Body,
+                Kind = r.Kind,
+                Income = r.Income,
+                IsKeyWorld = r.IsKeyWorld,
+                IsFactory = r.IsFactory,
+                MapX = r.MapX,
+                MapY = r.MapY,
+                Lat = r.Lat,
+                Lon = r.Lon,
+                Adjacent = adj.Distinct().ToArray(),
+                Codex = r.Codex
+            };
+        }).ToArray();
+    }
 
     private static IReadOnlyList<RegionDef> ApplyGeo(IReadOnlyList<RegionDef> regions)
     {
@@ -232,7 +317,15 @@ public static class Catalog
             ["australia"] = (-25.3f, 133.8f),
             ["north_pacific"] = (32.0f, 168.0f),
             ["south_pacific"] = (-18.0f, 175.0f),
-            ["indian_ocean"] = (-12.0f, 78.0f)
+            ["indian_ocean"] = (-12.0f, 78.0f),
+            ["leo_americas"] = (48.0f, -100.0f),
+            ["leo_atlantic"] = (42.0f, -30.0f),
+            ["leo_europe"] = (55.0f, 20.0f),
+            ["leo_asia"] = (40.0f, 90.0f),
+            ["leo_pacific"] = (10.0f, 160.0f),
+            ["geo_west"] = (70.0f, -40.0f),
+            ["geo_east"] = (70.0f, 80.0f),
+            ["lunar"] = (78.0f, 0.0f)
         };
 
         return regions.Select(r =>
@@ -352,7 +445,23 @@ public static class Catalog
                 "Southern Pacific sea zone. Naval and air counters only."),
             R("indian_ocean", "Indian Ocean", "Indian Ocean", RegionKind.Sea, 1, false, false, 0.68f, 0.66f,
                 ["india", "pakistan", "iran", "middle_east", "east_africa", "southeast_asia", "australia"],
-                "Sea between Africa, India, Iran, and Australia. Naval and air only.")
+                "Sea between Africa, India, Iran, and Australia. Sea and air pieces only."),
+            R("leo_americas", "LEO Americas", "Low orbit", RegionKind.Orbit, 1, false, false, 0.18f, 0.08f,
+                [], "Low orbit over the Americas. Space pieces only."),
+            R("leo_atlantic", "LEO Atlantic", "Low orbit", RegionKind.Orbit, 1, false, false, 0.36f, 0.08f,
+                [], "Low orbit over the Atlantic. Space pieces only."),
+            R("leo_europe", "LEO Europe", "Low orbit", RegionKind.Orbit, 1, false, false, 0.52f, 0.08f,
+                [], "Low orbit over Europe. Space pieces only."),
+            R("leo_asia", "LEO Asia", "Low orbit", RegionKind.Orbit, 1, false, false, 0.70f, 0.08f,
+                [], "Low orbit over Asia. Space pieces only."),
+            R("leo_pacific", "LEO Pacific", "Low orbit", RegionKind.Orbit, 1, false, false, 0.88f, 0.08f,
+                [], "Low orbit over the Pacific. Space pieces only."),
+            R("geo_west", "GEO West", "High orbit", RegionKind.Orbit, 1, false, false, 0.30f, 0.04f,
+                [], "High orbit over the western hemisphere."),
+            R("geo_east", "GEO East", "High orbit", RegionKind.Orbit, 1, false, false, 0.70f, 0.04f,
+                [], "High orbit over the eastern hemisphere."),
+            R("lunar", "Lunar Orbit", "Lunar orbit", RegionKind.Orbit, 2, true, false, 0.50f, 0.03f,
+                [], "Lunar orbit. A key space zone above the board.")
         ];
     }
 }
